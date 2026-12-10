@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <filter id="pop" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="0" flood-color="#0b3b36" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#14b8a6"/>
+  <g filter="url(#pop)" stroke-linejoin="round">
+    <g fill="none" stroke="#fff7ed" stroke-width="30" stroke-linecap="round">
+      <path d="M190 228c18-30 18-54 0-88"/><path d="M256 228c18-30 18-54 0-96"/><path d="M322 228c18-30 18-54 0-88"/>
+    </g>
+    <circle cx="202" cy="270" r="30" fill="#fde68a" stroke="#ffffff" stroke-width="13"/>
+    <circle cx="256" cy="256" r="34" fill="#86efac" stroke="#ffffff" stroke-width="13"/>
+    <circle cx="310" cy="270" r="30" fill="#fca5a5" stroke="#ffffff" stroke-width="13"/>
+    <path d="M108 292h296a148 128 0 0 1-296 0Z" fill="#fb7185" stroke="#ffffff" stroke-width="20"/>
+    <path d="M92 292h328" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
+  </g>
+  <path d="M86 92l8 22 22 8-22 8-8 22-8-22-22-8 22-8Z" fill="#fbbf24"/>
+  <path d="M420 360l6 17 17 6-17 6-6 17-6-17-17-6 17-6Z" fill="#fbbf24"/>
+  <circle cx="414" cy="104" r="13" fill="#fbbf24"/>
+</svg>

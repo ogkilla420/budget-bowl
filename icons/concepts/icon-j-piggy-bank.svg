@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#fef3c7"/>
+  <circle cx="252" cy="138" r="38" fill="#f59e0b" stroke="#d97706" stroke-width="8"/>
+  <text x="252" y="156" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="900" fill="#ffffff">$</text>
+  <path d="M252 186v26" stroke="#d97706" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 14"/>
+  <ellipse cx="238" cy="308" rx="132" ry="102" fill="#f9a8d4"/>
+  <circle cx="338" cy="278" r="64" fill="#f472b6"/>
+  <ellipse cx="378" cy="284" rx="28" ry="22" fill="#fbcfe8"/>
+  <circle cx="370" cy="284" r="4" fill="#831843"/><circle cx="386" cy="284" r="4" fill="#831843"/>
+  <circle cx="326" cy="254" r="8" fill="#1f2937"/>
+  <path d="M306 222l-16-28 34 8Z" fill="#f472b6"/>
+  <path d="M112 292c-22-4-30-22-20-38" fill="none" stroke="#f472b6" stroke-width="14" stroke-linecap="round"/>
+  <rect x="170" y="392" width="28" height="42" rx="10" fill="#f472b6"/>
+  <rect x="292" y="392" width="28" height="42" rx="10" fill="#f472b6"/>
+  <path d="M228 222h52" stroke="#831843" stroke-width="12" stroke-linecap="round"/>
+</svg>

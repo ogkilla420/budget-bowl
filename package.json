@@ -1,0 +1,12 @@
+{
+  "name": "budget-bowl",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Budget-first family dinner planner (web PWA). Budget + family size -> varied dinners, no repeats by default, with a pack-aware shopping list.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "test": "node tests/planner.test.js && node tests/smoke.test.js",
+    "photos": "node scripts/fetch-photos.mjs recipes && node scripts/fetch-photos.mjs ingredients"
+  }
+}

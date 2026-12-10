@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" data-theme="aura">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="Budget Bowl turns your grocery budget and family size into varied meals — breakfast, lunch and dinner, no repeats — with one pack-accurate shopping list.">
+  <meta property="og:title" content="Budget Bowl — a week of meals that fits your budget">
+  <meta property="og:description" content="Enter your grocery budget + family size. Get 3 meals a day, no repeats, with one shopping list. Free, no account, English & Spanish.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Budget Bowl — a week of meals that fits your budget">
+  <meta name="twitter:description" content="Budget + family size → 3 varied meals a day, no repeats, one shopping list. Free first week.">
+  <meta name="twitter:image" content="icons/icon-512.png">
+  <title>Budget Bowl — good meals, within budget</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="icons/icon.svg" alt="" width="38" height="38">
+      </span>
+      <div>
+        <p class="brand-name">Budget Bowl <span class="beta-badge" data-i18n="betaBadge">Free beta</span></p>
+        <p class="brand-tag" data-i18n="tagline">Good meals. No repeats. Within budget.</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="lang-toggle" role="group" aria-label="Language / Idioma">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="es" aria-pressed="false">ES</button>
+      </div>
+      <div class="lang-toggle theme-toggle" role="group" aria-label="Theme / Tema">
+        <button type="button" data-theme-choice="light" aria-pressed="false" data-i18n="themeLight">Light</button>
+        <button type="button" data-theme-choice="aura" aria-pressed="true" data-i18n="themeAura">Aura</button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false" data-i18n="themeDark">Dark</button>
+      </div>
+      <button id="install-hint-btn" class="btn btn-ghost" type="button" title="On your phone: browser menu → Add to Home screen" data-i18n="install">Add to home screen</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero no-print">
+      <h1 data-i18n="heroTitle">Tell us the budget. We’ll stretch it into a week of meals.</h1>
+      <p data-i18n="heroText">One step at a time: your budget, your family, then we’ll build the week — breakfasts, lunches and dinners with no repeats, plus one shopping list in real pack sizes.</p>
+    </section>
+
+    <nav id="wizard-progress" class="wizard-progress no-print" aria-label="Plan steps">
+      <button type="button" data-goto-step="1"><span class="step-dot">1</span><span class="step-name" data-i18n="stepBudget">Budget</span></button>
+      <button type="button" data-goto-step="2"><span class="step-dot">2</span><span class="step-name" data-i18n="stepFamily">Family &amp; days</span></button>
+      <button type="button" data-goto-step="3"><span class="step-dot">3</span><span class="step-name" data-i18n="stepPrefs">Preferences</span></button>
+      <button type="button" data-goto-step="4"><span class="step-dot">4</span><span class="step-name" data-i18n="stepMeals">Meals</span></button>
+      <button type="button" data-goto-step="5"><span class="step-dot">5</span><span class="step-name" data-i18n="stepShopping">Shopping</span></button>
+    </nav>
+
+    <form id="planner-form" class="card form-card no-print" autocomplete="off">
+      <!-- STEP 1: Budget -->
+      <div class="wizard-panel" data-panel="1">
+        <h2 class="step-title" data-i18n="step1Title">Step 1 — Your budget</h2>
+        <div class="field">
+          <label for="budget-range" data-i18n="weeklyBudget">Weekly meal budget</label>
+          <div class="budget-row">
+            <input id="budget-range" type="range" min="25" max="300" step="5" value="140" aria-label="Weekly meal budget slider">
+            <div class="money-input">
+              <span aria-hidden="true">$</span>
+              <input id="budget-number" type="number" min="10" max="1000" step="5" value="140" inputmode="numeric" aria-label="Weekly meal budget in dollars">
+            </div>
+          </div>
+          <p class="hint" id="budget-hint"></p>
+        </div>
+        <div class="wizard-foot">
+          <span class="wizard-foot-note" data-i18n="budgetNote">Typical starting point: $140/week for a family of 4 eating 3 meals a day.</span>
+          <button class="btn btn-ghost" type="button" data-goto-step="4" data-i18n="sampleWeek">See a sample week</button>
+          <button class="btn btn-primary" type="button" data-step-next="2" data-i18n="continueBtn">Continue</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Family, days, meals per day -->
+      <div class="wizard-panel" data-panel="2" hidden>
+        <h2 class="step-title" data-i18n="step2Title">Step 2 — Who &amp; how many days?</h2>
+        <div class="grid-2">
+          <div class="field">
+            <span class="field-label" id="adults-label" data-i18n="adults">Adults</span>
+            <div class="stepper" role="group" aria-labelledby="adults-label">
+              <button type="button" data-stepper="adults:-1" aria-label="Fewer adults">−</button>
+              <output id="adults-output">2</output>
+              <button type="button" data-stepper="adults:1" aria-label="More adults">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label" id="children-label" data-i18n="children">Children</span>
+            <div class="stepper" role="group" aria-labelledby="children-label">
+              <button type="button" data-stepper="children:-1" aria-label="Fewer children">−</button>
+              <output id="children-output">2</output>
+              <button type="button" data-stepper="children:1" aria-label="More children">+</button>
+            </div>
+          </div>
+        </div>
+        <p class="hint" id="servings-hint"></p>
+
+        <div class="field" style="margin-top:18px">
+          <label for="days-range"><span data-i18n="daysToPlan">Days to plan:</span> <output id="days-output">7</output></label>
+          <input id="days-range" type="range" min="3" max="14" step="1" value="7">
+          <div class="range-labels" aria-hidden="true"><span>3</span><span>7</span><span>14</span></div>
+        </div>
+
+        <fieldset class="field" style="margin-top:18px">
+          <legend data-i18n="mealsLegend">Meals to plan</legend>
+          <div class="mode-grid two" role="radiogroup" aria-label="Meals per day">
+            <label class="mode-card">
+              <input type="radio" name="mealsPerDay" value="3" checked>
+              <strong data-i18n="meals3Title">3 meals a day</strong>
+              <span data-i18n="meals3Sub">Breakfast, lunch &amp; dinner for each day.</span>
+              <em data-i18n="recommended">Recommended</em>
+            </label>
+            <label class="mode-card">
+              <input type="radio" name="mealsPerDay" value="1">
+              <strong data-i18n="dinnerOnlyTitle">Dinner only</strong>
+              <span data-i18n="dinnerOnlySub">One main meal per day.</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="wizard-foot">
+          <button class="btn btn-ghost" type="button" data-step-back="1" data-i18n="backBtn">Back</button>
+          <button class="btn btn-primary" type="button" data-step-next="3" data-i18n="continueBtn">Continue</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Preferences -->
+      <div class="wizard-panel" data-panel="3" hidden>
+        <h2 class="step-title" data-i18n="step3Title">Step 3 — What matters most?</h2>
+        <fieldset class="field">
+          <legend data-i18n="planningStyle">Planning style</legend>
+          <div class="mode-grid" role="radiogroup" aria-label="Planning priority">
+            <label class="mode-card">
+              <input type="radio" name="mode" value="mix" checked>
+              <strong data-i18n="modeMixTitle">Mix it up</strong>
+              <span data-i18n="modeMixSub">No repeats, different proteins and styles each meal.</span>
+              <em data-i18n="recommended">Recommended</em>
+            </label>
+            <label class="mode-card">
+              <input type="radio" name="mode" value="cheap">
+              <strong data-i18n="modeCheapTitle">Cheapest stretch</strong>
+              <span data-i18n="modeCheapSub">Most meals for the money — repeats allowed if they save a lot.</span>
+            </label>
+            <label class="mode-card">
+              <input type="radio" name="mode" value="quick">
+              <strong data-i18n="modeQuickTitle">Quick meals</strong>
+              <span data-i18n="modeQuickSub">Mostly 35 minutes or less, still varied and within budget.</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field" style="margin-top:16px">
+          <legend data-i18n="householdNeeds">Household needs</legend>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="diet-veg-check"> <span data-i18n="vegOpt">Vegetarian (no meat or fish)</span></label>
+            <label class="check"><input type="checkbox" id="diet-peanut-check"> <span data-i18n="noPeanutOpt">No peanut</span></label>
+            <label class="check"><input type="checkbox" id="diet-egg-check"> <span data-i18n="noEggOpt">No egg</span></label>
+            <label class="check"><input type="checkbox" id="diet-fish-check"> <span data-i18n="noFishOpt">No fish</span></label>
+          </div>
+          <p class="hint" data-i18n="dietHint">Filters use our recipe ingredients. Always check the recipe and product labels — store formulations can change.</p>
+        </fieldset>
+
+        <div class="checks" style="margin-top:16px">
+          <label class="check"><input type="checkbox" id="buffer-check" checked> <span data-i18n="bufferOpt">Leave a 5% buffer for price differences</span></label>
+          <label class="check"><input type="checkbox" id="pantry-check"> <span data-i18n="pantryOpt">Include pantry staples in the shop (oil, salt, spices…)</span></label>
+          <label class="check"><input type="checkbox" id="leftover-check"> <span data-i18n="leftoverOpt">Use last night’s dinner for tomorrow’s lunch (saves money)</span></label>
+        </div>
+
+        <details id="owned-details" class="owned-box">
+          <summary><span data-i18n="ownedSummary">I already have some of this at home</span> <span id="owned-count" class="owned-count"></span></summary>
+          <p class="hint" data-i18n="ownedHint">Tick anything you’ve already got (even partly — a big bag of rice counts). We won’t put it on the shopping list, so the budget goes further.</p>
+          <div id="owned-list"></div>
+        </details>
+        <p class="hint" data-i18n="partialHint">If the budget can’t cover every meal, we’ll plan as many meals as it can — and tell you what’s missing.</p>
+
+        <div class="wizard-foot">
+          <button class="btn btn-ghost" type="button" data-step-back="2" data-i18n="backBtn">Back</button>
+          <button class="btn btn-primary" type="submit" data-i18n="generateBtn">Generate my plan</button>
+        </div>
+      </div>
+    </form>
+
+    <div id="status" class="status no-print" role="status" aria-live="polite"></div>
+
+    <section id="results" aria-live="polite">
+      <!-- STEP 4: Meals, one day at a time -->
+      <div class="wizard-panel" data-panel="4" hidden>
+        <div id="summary"></div>
+        <div id="day-nav" class="no-print"></div>
+        <div id="meals" class="meals-grid"></div>
+        <div class="wizard-foot no-print" style="margin-top:16px">
+          <button class="btn btn-ghost" type="button" data-goto-step="3" data-i18n="backToSetup">Back to setup</button>
+          <button class="btn btn-ghost" type="button" id="shuffle-btn" data-i18n="shuffleWeek">Shuffle week</button>
+          <button class="btn btn-primary" type="button" data-step-next="5" data-i18n="continueShopping">Continue to shopping list</button>
+        </div>
+      </div>
+
+      <!-- STEP 5: Shopping list -->
+      <div class="wizard-panel" data-panel="5" hidden>
+        <section class="card shopping-card" id="shopping-card" style="margin-top:16px">
+          <div id="shopping"></div>
+        </section>
+        <section class="card info-card no-print">
+          <h2 data-i18n="infoTitle">How the estimates work</h2>
+          <ul>
+            <li data-i18n="info1">Prices are typical US budget-store estimates, shown as a <strong>range</strong> — your store will differ a little.</li>
+            <li data-i18n="info2">Quantities are rounded up to real packs (a 4 lb bag of rice, a dozen eggs), so the total behaves like a real shop.</li>
+            <li data-i18n="info3"><strong>Tap any price to correct it</strong> for your store — the app remembers your prices for future plans.</li>
+            <li data-i18n="info4">After you shop, record the real total and Budget Bowl will show how close it landed.</li>
+          </ul>
+          <p class="hint" data-i18n="photoCreditsNote">Meal &amp; ingredient photos: Wikimedia Commons contributors — see images/recipes/CREDITS.md and images/ingredients/CREDITS.md.</p>
+        </section>
+        <div class="wizard-foot no-print" style="margin-top:16px">
+          <button class="btn btn-ghost" type="button" data-step-back="4" data-i18n="backToMeals">Back to meals</button>
+          <button class="btn btn-ghost" type="button" id="next-week-btn" data-i18n="planNextWeek">Plan next week</button>
+          <button class="btn btn-primary" type="button" data-goto-step="1" data-i18n="startNewPlan">Start a new plan</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer no-print">
+    <p data-i18n="footerText">Budget Bowl · Estimates only — check shelf prices in store. Recipes assume basic pantry staples (oil, salt, pepper, common spices) unless you tick “include pantry staples”.</p>
+    <p class="footer-links">
+      <button type="button" class="btn btn-link" data-open-dialog="about" data-i18n="footerAbout">About</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="btn btn-link" data-open-dialog="privacy" data-i18n="footerPrivacy">Privacy</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="btn btn-link" data-open-dialog="credits" data-i18n="footerCredits">Photo credits</button>
+      <span aria-hidden="true">·</span>
+      <button id="reset-data-btn" class="btn btn-link" type="button" data-i18n="clearSaved">Clear saved plan &amp; my prices</button>
+    </p>
+  </footer>
+
+  <dialog id="trust-dialog" class="trust-dialog no-print" aria-labelledby="trust-dialog-title">
+    <div class="trust-dialog-head">
+      <h2 id="trust-dialog-title" style="margin:0"></h2>
+      <button type="button" class="btn btn-small" data-close-dialog data-i18n="trustClose">Close</button>
+    </div>
+    <div id="trust-content"></div>
+  </dialog>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

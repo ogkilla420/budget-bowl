@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f766e"/>
+  <text x="256" y="218" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="86" font-weight="900" fill="#fff7ed">Budget</text>
+  <text x="256" y="342" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="132" font-weight="900" fill="#fbbf24">Bowl</text>
+  <path d="M156 392h200" stroke="#fff7ed" stroke-width="16" stroke-linecap="round"/>
+  <path d="M216 392a40 26 0 0 0 80 0Z" fill="#fff7ed"/>
+</svg>
