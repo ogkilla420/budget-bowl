@@ -22,11 +22,20 @@ check('data integrity: recipes reference real ingredients, have steps', () => {
   assert.ok(RECIPES.length >= 40, `expected 40+ recipes, got ${RECIPES.length}`);
   for (const r of RECIPES) {
     assert.ok(r.ingredients.length >= 3, `${r.id} too few ingredients`);
-    assert.ok(r.steps.length >= 2, `${r.id} needs steps`);
+    assert.ok(r.steps.length >= 5, `${r.id} needs full step-by-step instructions (5+ steps), got ${r.steps.length} steps`);
     for (const [id, qty] of r.ingredients) {
       assert.ok(ids.has(id), `${r.id} references unknown ingredient ${id}`);
       assert.ok(Number.isFinite(qty) && qty > 0, `${r.id}/${id} bad qty`);
     }
+  }
+});
+
+check('meat recipes include safe internal temperatures, all steps include times/temps', () => {
+  for (const r of RECIPES) {
+    const joined = r.steps.join(' ');
+    assert.ok(/°F|minutes|min\b/.test(joined), `${r.id} steps lack temps/times`);
+    if (r.protein === 'Chicken') assert.ok(joined.includes('165°F'), `${r.id} must state 165°F chicken temp`);
+    if (['Turkey', 'Beef', 'Sausage'].includes(r.protein)) assert.ok(joined.includes('160°F'), `${r.id} must state 160°F ground-meat temp`);
   }
 });
 
@@ -231,6 +240,19 @@ check('leftover lunch: tomorrow lunch is last night dinner at half cost', () => 
   }
   assert.ok(left.evaluation.packCost <= normal.evaluation.packCost, 'leftovers should not cost more');
   assert.ok(left.evaluation.consumedCost < normal.evaluation.consumedCost, 'leftovers should save consumed cost');
+});
+
+check('equipment filter only allows recipes the kitchen can make', () => {
+  for (const equip of [['microwave'], ['slow'], ['airfryer']]) {
+    const plan = generatePlan({
+      budget: 200, adults: 2, children: 2, days: 7, mealsPerDay: 3, mode: 'mix',
+      equipmentIds: equip, seed: 3, ingredients: INGREDIENTS, recipes: RECIPES,
+    });
+    assert.ok(plan.recipes.length > 0, `no recipes for equipment ${equip}`);
+    for (const r of plan.recipes) {
+      assert.ok(!r.equipment?.length || r.equipment.some((e) => equip.includes(e)), `${r.id} needs ${r.equipment}, kitchen has ${equip}`);
+    }
+  }
 });
 
 check('deterministic: same seed gives same plan', () => {

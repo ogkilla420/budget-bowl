@@ -33,7 +33,8 @@ check('all element ids used by app.js exist in index.html', () => {
     'children-output', 'servings-hint', 'days-range', 'days-output', 'buffer-check', 'pantry-check',
     'status', 'summary', 'meals', 'day-nav', 'shopping', 'reset-data-btn', 'install-hint-btn',
     'diet-veg-check', 'diet-peanut-check', 'diet-egg-check', 'diet-fish-check',
-    'owned-list', 'owned-count', 'shuffle-btn', 'leftover-check', 'next-week-btn'];
+    'owned-list', 'owned-count', 'shuffle-btn', 'leftover-check', 'next-week-btn',
+    'equip-stove', 'equip-oven', 'equip-airfryer', 'equip-microwave', 'equip-slow'];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), `missing #${id}`);
 });
 
@@ -42,7 +43,8 @@ check('app wiring: wizard, day nav, cooking stepper, photo fallbacks', () => {
     'images/recipes/', 'images/ingredients/', 'onerror="this.remove()"', 'hashStep',
     'data-fav', 'data-never', 'share-plan-btn', 'encodeShare', 'data-owned', 'plannerContext',
     'applyI18n', '[data-lang]', 'deriveFactors', 'applyTheme', '[data-theme-choice]',
-    'openTrust', '[data-open-dialog]', 'navigator.share', 'data-cooked', 'spendByCategory', 'beforeinstallprompt']) {
+    'openTrust', '[data-open-dialog]', 'navigator.share', 'data-cooked', 'spendByCategory', 'beforeinstallprompt',
+    'data-equip', 'equipmentIds', 'equipAirfryerChip']) {
     assert.ok(appJs.includes(needle), `app.js missing ${needle}`);
   }
 });

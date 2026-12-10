@@ -90,6 +90,10 @@ step-by-step cooking view (Step 1 of 3 → Next step). Deep links: `#meals`, `#s
 - **Light / Aura / Dark themes** (top-right toggle, saved on-device; first visit follows the
   device’s light/dark preference): Aura is the sunset-gradient brand look, Light is a soft
   low-glare look, Dark is a deep plum sunset for night kitchens.
+- **My kitchen equipment** (step 3): tick stove / oven / air fryer / microwave / slow cooker —
+  the planner only picks recipes that equipment can make, and air-fryer/slow-cooker-friendly
+  recipes get a badge on their card. Every recipe now carries full step-by-step instructions
+  with temperatures, times, doneness cues, and storage/reheating guidance.
 - **Shuffle week** regenerates the same setup with a fresh seed. **Copy share link**
   (shopping step) encodes budget, family, filters, owned items, custom prices and the plan
   itself into the URL — anyone opening it sees the identical plan, no server needed.

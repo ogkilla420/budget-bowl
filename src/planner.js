@@ -3,6 +3,14 @@
 
 const MEAL_SLOTS_3 = ['breakfast', 'lunch', 'dinner'];
 
+// Equipment filter: recipe needs any one of the owned equipment items (empty = no cooking).
+export function recipeEquipmentOk(recipe, ownedIds) {
+  if (!ownedIds) return true;
+  const owned = ownedIds instanceof Set ? ownedIds : new Set(ownedIds);
+  const needs = recipe.equipment || [];
+  return needs.length === 0 || needs.some((e) => owned.has(e));
+}
+
 export function recipeFitsSlot(recipe, slot) {
   if (Array.isArray(recipe.slots)) return recipe.slots.includes(slot);
   return slot === 'dinner';
@@ -178,6 +186,7 @@ export function generatePlan({
   avoidEgg = false,
   avoidFish = false,
   leftoverLunch = false,
+  equipmentIds = null,
 }) {
   const equiv = equivalentServings(adults, children);
   const pricedMap = pricedIngredients(ingredients, overrides, estimateFactor);
@@ -190,7 +199,7 @@ export function generatePlan({
   const excludeSet = new Set(excludeIds || []);
   const favSet = new Set(favoriteIds || []);
   const filterOpts = { vegetarian, avoidPeanut, avoidEgg, avoidFish };
-  const poolRecipes = recipes.filter((r) => !excludeSet.has(r.id) && !recipeExcluded(r, filterOpts));
+  const poolRecipes = recipes.filter((r) => !excludeSet.has(r.id) && !recipeExcluded(r, filterOpts) && recipeEquipmentOk(r, equipmentIds));
 
   const consumedById = new Map(poolRecipes.map((r) => [r.id, recipeConsumedCost(r, pricedMap, equiv)]));
   const allConsumed = poolRecipes.map((r) => consumedById.get(r.id));
@@ -375,6 +384,7 @@ export function findSwap(planRecipes, index, context) {
     slot = 'dinner', slots = null, days = null,
     ownedIds = null, excludeIds = null, favoriteIds = null,
     vegetarian = false, avoidPeanut = false, avoidEgg = false, avoidFish = false,
+    equipmentIds = null,
     factors = null,
   } = context;
   const excludeSet = new Set(excludeIds || []);
@@ -405,7 +415,7 @@ export function findSwap(planRecipes, index, context) {
   const candidates = [];
   for (const r of recipes) {
     if (withoutIds.has(r.id) || r.id === current.id) continue;
-    if (excludeSet.has(r.id) || recipeExcluded(r, filterOpts)) continue;
+    if (excludeSet.has(r.id) || recipeExcluded(r, filterOpts) || !recipeEquipmentOk(r, equipmentIds)) continue;
     if (!recipeFitsSlot(r, slot)) continue;
     if (mode !== 'cheap' && (proteinCounts.get(`${slot}:${r.protein}`) || 0) >= cap && r.protein !== current.protein) continue;
     if (mode === 'quick' && r.minutes > 40) continue;

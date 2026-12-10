@@ -1,4 +1,4 @@
-const CACHE = 'budget-bowl-v11';
+const CACHE = 'budget-bowl-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './manifest.webmanifest',
   './src/app.js',
   './src/data.js',
+  './src/details.js',
   './src/planner.js',
   './icons/icon.svg',
   './icons/icon-192.png',

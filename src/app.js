@@ -53,6 +53,7 @@ const DEFAULTS = {
   safetyBuffer: true, includePantry: false,
   vegetarian: false, avoidPeanut: false, avoidEgg: false, avoidFish: false,
   leftoverLunch: false, lang: 'en', theme: 'aura',
+  equipmentIds: ['stove', 'oven', 'microwave'],
   selectedIds: [], slots: [], seed: 42,
   customPrices: {}, purchased: [], actualSpend: null, actualBasePackCost: null,
   ownedIds: [], neverAgainIds: [], favoriteIds: [], cookedIds: [],
@@ -199,6 +200,7 @@ function syncInputsFromState() {
   if (els.dietEgg) els.dietEgg.checked = !!state.avoidEgg;
   if (els.dietFish) els.dietFish.checked = !!state.avoidFish;
   if (els.leftover) els.leftover.checked = !!state.leftoverLunch;
+  document.querySelectorAll('[data-equip]').forEach((b) => { b.checked = (state.equipmentIds || []).includes(b.dataset.equip); });
   renderOwnedList();
   const radio = document.querySelector(`input[name="mode"][value="${state.mode}"]`);
   if (radio) radio.checked = true;
@@ -240,6 +242,7 @@ function readFormIntoState() {
   state.avoidEgg = !!(els.dietEgg && els.dietEgg.checked);
   state.avoidFish = !!(els.dietFish && els.dietFish.checked);
   state.leftoverLunch = !!(els.leftover && els.leftover.checked);
+  state.equipmentIds = [...document.querySelectorAll('[data-equip]:checked')].map((b) => b.dataset.equip);
 }
 
 function clampNum(n, min, max) { return Math.min(max, Math.max(min, n)); }
@@ -258,6 +261,7 @@ function plannerContext(extra = {}) {
     vegetarian: !!state.vegetarian, avoidPeanut: !!state.avoidPeanut,
     avoidEgg: !!state.avoidEgg, avoidFish: !!state.avoidFish,
     leftoverLunch: !!state.leftoverLunch,
+    equipmentIds: state.equipmentIds || [],
     factors: deriveFactors(state.selectedIds || [], state.slots || []),
     ...extra,
   };
@@ -477,6 +481,8 @@ function renderMeals(recipes, pricedMap, equiv, slots) {
           <span class="tag">${escapeHtml(carbName(recipe.carb))}</span>
           ${recipe.proteinScore >= 3 ? `<span class="tag badge-protein">${t('badgeProtein')}</span>` : ''}
           ${recipe.vegScore >= 2 ? `<span class="tag badge-veggie">${t('badgeVeggie')}</span>` : ''}
+          ${(recipe.equipment || []).includes('airfryer') && (state.equipmentIds || []).includes('airfryer') ? `<span class="tag badge-protein">${t('equipAirfryerChip')}</span>` : ''}
+          ${(recipe.equipment || []).includes('slow') && (state.equipmentIds || []).includes('slow') ? `<span class="tag badge-protein">${t('equipSlowChip')}</span>` : ''}
         </div>
         <ul class="ingredients-list">${bought.join('')}</ul>
         ${factor < 1 ? `<p class="pantry-line">${t('leftoversNote')}</p>` : ''}
@@ -913,6 +919,13 @@ els.buffer.addEventListener('change', () => { state.safetyBuffer = els.buffer.ch
     if (!el) return;
     el.addEventListener('change', () => { state[key] = el.checked; saveState(); markStale(); });
   });
+document.querySelectorAll('[data-equip]').forEach((b) => {
+  b.addEventListener('change', () => {
+    state.equipmentIds = [...document.querySelectorAll('[data-equip]:checked')].map((x) => x.dataset.equip);
+    saveState();
+    markStale();
+  });
+});
 
 els.installBtn.addEventListener('click', async () => {
   if (deferredInstall) {
@@ -976,6 +989,7 @@ function encodeShare() {
     own: state.ownedIds || [], never: state.neverAgainIds || [], fav: state.favoriteIds || [], ck: state.cookedIds || [],
     veg: !!state.vegetarian, np: !!state.avoidPeanut, ne: !!state.avoidEgg, nf: !!state.avoidFish,
     left: !!state.leftoverLunch, lang: state.lang === 'es' ? 'es' : 'en',
+    equip: state.equipmentIds || [],
     prices: state.customPrices || {},
   };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
@@ -1009,6 +1023,9 @@ function applyShare(p) {
     includePantry: !!p.pan,
     vegetarian: !!p.veg, avoidPeanut: !!p.np, avoidEgg: !!p.ne, avoidFish: !!p.nf,
     leftoverLunch: !!p.left, lang: p.lang === 'es' ? 'es' : 'en',
+    equipmentIds: Array.isArray(p.equip)
+      ? p.equip.filter((x) => ['stove', 'oven', 'airfryer', 'microwave', 'slow'].includes(x))
+      : ['stove', 'oven', 'microwave'],
     seed: Number(p.seed) || 42,
     selectedIds, slots,
     ownedIds: validIds(p.own, ingredientIds),
