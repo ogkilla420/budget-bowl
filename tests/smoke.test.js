@@ -17,12 +17,14 @@ const appJs = readFileSync('src/app.js', 'utf8');
 const sw = readFileSync('service-worker.js', 'utf8');
 const css = readFileSync('styles.css', 'utf8');
 
-check('wizard: 5 steps with progress nav and next/back controls', () => {
-  for (let n = 1; n <= 5; n++) assert.ok(html.includes(`data-panel="${n}"`), `missing panel ${n}`);
-  for (let n = 1; n <= 5; n++) assert.ok(html.includes(`data-goto-step="${n}"`), `missing progress step ${n}`);
+check('wizard: 4 steps + options sub-screen, progress nav and next/back controls', () => {
+  for (const p of ['1', '2', 'options', '3', '4']) assert.ok(html.includes(`data-panel="${p}"`), `missing panel ${p}`);
+  for (let n = 1; n <= 4; n++) assert.ok(html.includes(`data-goto-step="${n}"`), `missing progress step ${n}`);
+  assert.ok(html.includes('data-goto-step="options"'), 'missing more-options entry');
   assert.ok(html.includes('data-step-next="2"'));
-  assert.ok(html.includes('data-step-next="3"'));
+  assert.ok(html.includes('data-step-next="4"'));
   assert.ok(html.includes('data-step-back="1"'));
+  assert.ok(html.includes('data-step-back="3"'));
   assert.ok(html.includes('id="wizard-progress"'));
   for (const topic of ['about', 'privacy', 'credits']) assert.ok(html.includes(`data-open-dialog="${topic}"`), `missing trust dialog link ${topic}`);
   assert.ok(html.includes('id="trust-dialog"'));
@@ -30,7 +32,7 @@ check('wizard: 5 steps with progress nav and next/back controls', () => {
 
 check('all element ids used by app.js exist in index.html', () => {
   const ids = ['planner-form', 'budget-range', 'budget-number', 'budget-hint', 'adults-output',
-    'children-output', 'servings-hint', 'days-range', 'days-output', 'buffer-check', 'pantry-check',
+    'children-output', 'servings-hint', 'days-output', 'buffer-check', 'pantry-check',
     'status', 'summary', 'meals', 'day-nav', 'shopping', 'reset-data-btn', 'install-hint-btn',
     'diet-veg-check', 'diet-peanut-check', 'diet-egg-check', 'diet-fish-check',
     'owned-list', 'owned-count', 'shuffle-btn', 'leftover-check', 'next-week-btn',
@@ -44,7 +46,7 @@ check('app wiring: wizard, day nav, cooking stepper, photo fallbacks', () => {
     'data-fav', 'data-never', 'share-plan-btn', 'encodeShare', 'data-owned', 'plannerContext',
     'applyI18n', '[data-lang]', 'deriveFactors', 'applyTheme', '[data-theme-choice]',
     'openTrust', '[data-open-dialog]', 'navigator.share', 'data-cooked', 'spendByCategory', 'beforeinstallprompt',
-    'data-equip', 'equipmentIds', 'equipAirfryerChip']) {
+    'data-equip', 'equipmentIds', 'equipAirfryerChip', 'takeoutTitle', 'cheapPlacesBtn']) {
     assert.ok(appJs.includes(needle), `app.js missing ${needle}`);
   }
 });

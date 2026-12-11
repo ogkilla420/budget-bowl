@@ -1,4 +1,4 @@
-const CACHE = 'budget-bowl-v13';
+const CACHE = 'budget-bowl-v14';
 const ASSETS = [
   './',
   './index.html',

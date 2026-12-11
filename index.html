@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#ec4899">
   <meta name="description" content="Budget Bowl turns your grocery budget and family size into varied meals — breakfast, lunch and dinner, no repeats — with one pack-accurate shopping list.">
   <meta property="og:title" content="Budget Bowl — a week of meals that fits your budget">
   <meta property="og:description" content="Enter your grocery budget + family size. Get 3 meals a day, no repeats, with one shopping list. Free, no account, English & Spanish.">
@@ -35,11 +35,6 @@
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="es" aria-pressed="false">ES</button>
       </div>
-      <div class="lang-toggle theme-toggle" role="group" aria-label="Theme / Tema">
-        <button type="button" data-theme-choice="light" aria-pressed="false" data-i18n="themeLight">Light</button>
-        <button type="button" data-theme-choice="aura" aria-pressed="true" data-i18n="themeAura">Aura</button>
-        <button type="button" data-theme-choice="dark" aria-pressed="false" data-i18n="themeDark">Dark</button>
-      </div>
       <button id="install-hint-btn" class="btn btn-ghost" type="button" title="On your phone: browser menu → Add to Home screen" data-i18n="install">Add to home screen</button>
     </div>
   </header>
@@ -51,19 +46,17 @@
     </section>
 
     <nav id="wizard-progress" class="wizard-progress no-print" aria-label="Plan steps">
-      <button type="button" data-goto-step="1"><span class="step-dot">1</span><span class="step-name" data-i18n="stepBudget">Budget</span></button>
-      <button type="button" data-goto-step="2"><span class="step-dot">2</span><span class="step-name" data-i18n="stepFamily">Family &amp; days</span></button>
-      <button type="button" data-goto-step="3"><span class="step-dot">3</span><span class="step-name" data-i18n="stepPrefs">Preferences</span></button>
-      <button type="button" data-goto-step="4"><span class="step-dot">4</span><span class="step-name" data-i18n="stepMeals">Meals</span></button>
-      <button type="button" data-goto-step="5"><span class="step-dot">5</span><span class="step-name" data-i18n="stepShopping">Shopping</span></button>
+      <button type="button" data-goto-step="1"><span class="step-dot">1</span><span class="step-name" data-i18n="stepBudget">Money + family</span></button>
+      <button type="button" data-goto-step="2"><span class="step-dot">2</span><span class="step-name" data-i18n="stepFamily">Your week</span></button>
+      <button type="button" data-goto-step="3"><span class="step-dot">3</span><span class="step-name" data-i18n="stepMeals">Meals</span></button>
+      <button type="button" data-goto-step="4"><span class="step-dot">4</span><span class="step-name" data-i18n="stepShopping">Shopping</span></button>
     </nav>
 
     <form id="planner-form" class="card form-card no-print" autocomplete="off">
-      <!-- STEP 1: Budget -->
+      <!-- PAGE 1: Money + People -->
       <div class="wizard-panel" data-panel="1">
-        <h2 class="step-title" data-i18n="step1Title">Step 1 — Your budget</h2>
         <div class="field">
-          <label for="budget-range" data-i18n="weeklyBudget">Weekly meal budget</label>
+          <label for="budget-range" data-i18n="weeklyBudget">Your budget?</label>
           <div class="budget-row">
             <input id="budget-range" type="range" min="25" max="300" step="5" value="140" aria-label="Weekly meal budget slider">
             <div class="money-input">
@@ -73,17 +66,8 @@
           </div>
           <p class="hint" id="budget-hint"></p>
         </div>
-        <div class="wizard-foot">
-          <span class="wizard-foot-note" data-i18n="budgetNote">Typical starting point: $140/week for a family of 4 eating 3 meals a day.</span>
-          <button class="btn btn-ghost" type="button" data-goto-step="4" data-i18n="sampleWeek">See a sample week</button>
-          <button class="btn btn-primary" type="button" data-step-next="2" data-i18n="continueBtn">Continue</button>
-        </div>
-      </div>
 
-      <!-- STEP 2: Family, days, meals per day -->
-      <div class="wizard-panel" data-panel="2" hidden>
-        <h2 class="step-title" data-i18n="step2Title">Step 2 — Who &amp; how many days?</h2>
-        <div class="grid-2">
+        <div class="grid-2" style="margin-top:18px">
           <div class="field">
             <span class="field-label" id="adults-label" data-i18n="adults">Adults</span>
             <div class="stepper" role="group" aria-labelledby="adults-label">
@@ -93,7 +77,7 @@
             </div>
           </div>
           <div class="field">
-            <span class="field-label" id="children-label" data-i18n="children">Children</span>
+            <span class="field-label" id="children-label" data-i18n="children">Kids</span>
             <div class="stepper" role="group" aria-labelledby="children-label">
               <button type="button" data-stepper="children:-1" aria-label="Fewer children">−</button>
               <output id="children-output">2</output>
@@ -103,41 +87,52 @@
         </div>
         <p class="hint" id="servings-hint"></p>
 
-        <div class="field" style="margin-top:18px">
-          <label for="days-range"><span data-i18n="daysToPlan">Days to plan:</span> <output id="days-output">7</output></label>
-          <input id="days-range" type="range" min="3" max="14" step="1" value="7">
-          <div class="range-labels" aria-hidden="true"><span>3</span><span>7</span><span>14</span></div>
+        <div class="wizard-foot">
+          <span class="wizard-foot-note" data-i18n="budgetNote">Typical starting point: $140/week for a family of 4 eating 3 meals a day.</span>
+          <button class="btn btn-primary" type="button" data-step-next="2" data-i18n="continueBtn">Continue</button>
+        </div>
+      </div>
+
+      <!-- PAGE 2: Your week -->
+      <div class="wizard-panel" data-panel="2" hidden>
+        <h2 class="step-title" data-i18n="yourWeekTitle">Your week</h2>
+
+        <div class="form-row">
+          <span class="lab" data-i18n="daysLabel">Days</span>
+          <span class="stepper" style="border:0" role="group" aria-label="Days">
+            <button type="button" data-stepper="days:-1" aria-label="Fewer days">−</button>
+            <output id="days-output">7</output>
+            <button type="button" data-stepper="days:1" aria-label="More days">+</button>
+          </span>
         </div>
 
         <fieldset class="field" style="margin-top:18px">
-          <legend data-i18n="mealsLegend">Meals to plan</legend>
+          <legend data-i18n="mealsLegend">Meals each day?</legend>
           <div class="mode-grid two" role="radiogroup" aria-label="Meals per day">
+            <label class="mode-card">
+              <input type="radio" name="mealsPerDay" value="1">
+              <strong data-i18n="dinnerOnlyTitle">Dinner only</strong>
+              <span data-i18n="dinnerOnlySub">One main meal per day.</span>
+            </label>
             <label class="mode-card">
               <input type="radio" name="mealsPerDay" value="3" checked>
               <strong data-i18n="meals3Title">3 meals a day</strong>
               <span data-i18n="meals3Sub">Breakfast, lunch &amp; dinner for each day.</span>
               <em data-i18n="recommended">Recommended</em>
             </label>
-            <label class="mode-card">
-              <input type="radio" name="mealsPerDay" value="1">
-              <strong data-i18n="dinnerOnlyTitle">Dinner only</strong>
-              <span data-i18n="dinnerOnlySub">One main meal per day.</span>
-            </label>
           </div>
         </fieldset>
 
-        <div class="wizard-foot">
-          <button class="btn btn-ghost" type="button" data-step-back="1" data-i18n="backBtn">Back</button>
-          <button class="btn btn-primary" type="button" data-step-next="3" data-i18n="continueBtn">Continue</button>
-        </div>
-      </div>
+        <div class="divider"></div>
 
-      <!-- STEP 3: Preferences -->
-      <div class="wizard-panel" data-panel="3" hidden>
-        <h2 class="step-title" data-i18n="step3Title">Step 3 — What matters most?</h2>
         <fieldset class="field">
-          <legend data-i18n="planningStyle">Planning style</legend>
+          <legend data-i18n="whatSoundsGood">What sounds good?</legend>
           <div class="mode-grid" role="radiogroup" aria-label="Planning priority">
+            <label class="mode-card">
+              <input type="radio" name="mode" value="cheap">
+              <strong data-i18n="modeCheapTitle">Cheap</strong>
+              <span data-i18n="modeCheapSub">Most food for your money.</span>
+            </label>
             <label class="mode-card">
               <input type="radio" name="mode" value="mix" checked>
               <strong data-i18n="modeMixTitle">Mix it up</strong>
@@ -145,19 +140,27 @@
               <em data-i18n="recommended">Recommended</em>
             </label>
             <label class="mode-card">
-              <input type="radio" name="mode" value="cheap">
-              <strong data-i18n="modeCheapTitle">Cheapest stretch</strong>
-              <span data-i18n="modeCheapSub">Most meals for the money — repeats allowed if they save a lot.</span>
-            </label>
-            <label class="mode-card">
-              <input type="radio" name="mode" value="quick">
-              <strong data-i18n="modeQuickTitle">Quick meals</strong>
-              <span data-i18n="modeQuickSub">Mostly 35 minutes or less, still varied and within budget.</span>
+              <input type="radio" name="mode" value="chef">
+              <strong data-i18n="modeChefTitle">Chef’s Special</strong>
+              <span data-i18n="modeChefSub">Fancy nights at home, still on budget.</span>
             </label>
           </div>
         </fieldset>
 
-        <fieldset class="field" style="margin-top:16px">
+        <div class="wizard-foot">
+          <button class="btn btn-ghost" type="button" data-step-back="1" data-i18n="backBtn">Back</button>
+          <button class="btn btn-primary" type="submit" data-i18n="showMealsBtn">Show my meals</button>
+        </div>
+        <button class="btn btn-link more-options-link" type="button" data-goto-step="options" data-i18n="moreOptions">More options ›</button>
+      </div>
+
+      <!-- MORE OPTIONS (sub-screen of page 2) -->
+      <div class="wizard-panel" data-panel="options" hidden>
+        <button class="btn btn-link back-link" type="button" data-goto-step="2">← <span data-i18n="backBtn">Back</span></button>
+        <h2 class="step-title" data-i18n="onlyIfYouNeedIt">Only if you need it</h2>
+        <p class="hint" style="margin:-8px 0 16px" data-i18n="partialHint">Skip all of this if it doesn’t apply to you.</p>
+
+        <fieldset class="field">
           <legend data-i18n="householdNeeds">Household needs</legend>
           <div class="checks">
             <label class="check"><input type="checkbox" id="diet-veg-check"> <span data-i18n="vegOpt">Vegetarian (no meat or fish)</span></label>
@@ -191,11 +194,10 @@
           <p class="hint" data-i18n="ownedHint">Tick anything you’ve already got (even partly — a big bag of rice counts). We won’t put it on the shopping list, so the budget goes further.</p>
           <div id="owned-list"></div>
         </details>
-        <p class="hint" data-i18n="partialHint">If the budget can’t cover every meal, we’ll plan as many meals as it can — and tell you what’s missing.</p>
 
         <div class="wizard-foot">
-          <button class="btn btn-ghost" type="button" data-step-back="2" data-i18n="backBtn">Back</button>
-          <button class="btn btn-primary" type="submit" data-i18n="generateBtn">Generate my plan</button>
+          <button class="btn btn-ghost" type="button" data-goto-step="2" data-i18n="backBtn">Back</button>
+          <button class="btn btn-primary" type="submit" data-i18n="showMealsBtn">Show my meals</button>
         </div>
       </div>
     </form>
@@ -203,20 +205,20 @@
     <div id="status" class="status no-print" role="status" aria-live="polite"></div>
 
     <section id="results" aria-live="polite">
-      <!-- STEP 4: Meals, one day at a time -->
-      <div class="wizard-panel" data-panel="4" hidden>
+      <!-- MEALS (step 3) -->
+      <div class="wizard-panel" data-panel="3" hidden>
         <div id="summary"></div>
         <div id="day-nav" class="no-print"></div>
         <div id="meals" class="meals-grid"></div>
         <div class="wizard-foot no-print" style="margin-top:16px">
-          <button class="btn btn-ghost" type="button" data-goto-step="3" data-i18n="backToSetup">Back to setup</button>
+          <button class="btn btn-ghost" type="button" data-goto-step="2" data-i18n="backToSetup">Back to setup</button>
           <button class="btn btn-ghost" type="button" id="shuffle-btn" data-i18n="shuffleWeek">Shuffle week</button>
-          <button class="btn btn-primary" type="button" data-step-next="5" data-i18n="continueShopping">Continue to shopping list</button>
+          <button class="btn btn-primary" type="button" data-step-next="4" data-i18n="continueShopping">Continue to shopping list</button>
         </div>
       </div>
 
-      <!-- STEP 5: Shopping list -->
-      <div class="wizard-panel" data-panel="5" hidden>
+      <!-- SHOPPING (step 4) -->
+      <div class="wizard-panel" data-panel="4" hidden>
         <section class="card shopping-card" id="shopping-card" style="margin-top:16px">
           <div id="shopping"></div>
         </section>
@@ -231,7 +233,7 @@
           <p class="hint" data-i18n="photoCreditsNote">Meal &amp; ingredient photos: Wikimedia Commons contributors — see images/recipes/CREDITS.md and images/ingredients/CREDITS.md.</p>
         </section>
         <div class="wizard-foot no-print" style="margin-top:16px">
-          <button class="btn btn-ghost" type="button" data-step-back="4" data-i18n="backToMeals">Back to meals</button>
+          <button class="btn btn-ghost" type="button" data-step-back="3" data-i18n="backToMeals">Back to meals</button>
           <button class="btn btn-ghost" type="button" id="next-week-btn" data-i18n="planNextWeek">Plan next week</button>
           <button class="btn btn-primary" type="button" data-goto-step="1" data-i18n="startNewPlan">Start a new plan</button>
         </div>
@@ -250,6 +252,11 @@
       <span aria-hidden="true">·</span>
       <button id="reset-data-btn" class="btn btn-link" type="button" data-i18n="clearSaved">Clear saved plan &amp; my prices</button>
     </p>
+    <div class="theme-toggle" role="group" aria-label="Theme / Tema">
+      <button type="button" data-theme-choice="light" aria-pressed="false" data-i18n="themeLight">Light</button>
+      <button type="button" data-theme-choice="aura" aria-pressed="true" data-i18n="themeAura">Aura</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false" data-i18n="themeDark">Dark</button>
+    </div>
   </footer>
 
   <dialog id="trust-dialog" class="trust-dialog no-print" aria-labelledby="trust-dialog-title">

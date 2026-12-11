@@ -30,7 +30,6 @@ const els = {
   adultsOut: $('#adults-output'),
   childrenOut: $('#children-output'),
   servingsHint: $('#servings-hint'),
-  daysRange: $('#days-range'),
   daysOut: $('#days-output'),
   buffer: $('#buffer-check'),
   pantry: $('#pantry-check'),
@@ -129,28 +128,32 @@ function markStale() { planStale = true; }
 
 // One-step-at-a-time wizard navigation (steps 1-3 setup, 4 meals, 5 shopping).
 function showStep(n) {
-  if (n >= 4) {
+  if (n !== 'options') {
+    n = [1, 2, 3, 4].includes(Number(n)) ? Number(n) : 1;
+  }
+  if (n === 3 || n === 4) {
     if (planStale || !state.selectedIds.length) {
       generate();
       render();
     }
     if (!state.selectedIds.length) {
-      showStatus('That budget is too low for a full shop — raise it in step 1 and generate again.');
+      showStatus(t('budgetTooLowStatus'));
       n = 1;
     }
   }
   currentStep = n;
   state.wizardStep = n;
   saveState();
-  els.form.hidden = n >= 4;
+  els.form.hidden = (n === 3 || n === 4);
   document.querySelectorAll('[data-panel]').forEach((p) => {
-    p.hidden = Number(p.dataset.panel) !== n;
+    p.hidden = String(p.dataset.panel) !== String(n);
   });
+  const activeStep = n === 'options' ? 2 : n;
   document.querySelectorAll('#wizard-progress button').forEach((b, i) => {
     const s = i + 1;
-    b.classList.toggle('active', s === n);
-    b.classList.toggle('done', s < n);
-    if (s === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    b.classList.toggle('active', s === activeStep);
+    b.classList.toggle('done', s < activeStep);
+    if (s === activeStep) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
   const target = document.querySelector(`[data-panel="${n}"]`);
   if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -166,6 +169,10 @@ function loadState() {
     const parsed = JSON.parse(raw);
     const merged = { ...DEFAULTS, ...parsed };
     if (!parsed.theme) merged.theme = 'aura';
+    // One-time migration of the old 5-step wizard numbering to the new 4-step flow.
+    if (typeof parsed.wizardStep === 'number') {
+      merged.wizardStep = ({ 1: 1, 2: 1, 3: 2, 4: 3, 5: 4 })[parsed.wizardStep] || 1;
+    }
     return merged;
   } catch {
     return { ...DEFAULTS };
@@ -189,7 +196,6 @@ function syncInputsFromState() {
   applyTheme();
   els.budgetRange.value = state.budget;
   els.budgetNumber.value = state.budget;
-  els.daysRange.value = state.days;
   els.daysOut.textContent = state.days;
   els.adultsOut.textContent = state.adults;
   els.childrenOut.textContent = state.children;
@@ -230,7 +236,7 @@ function updateBudgetHint() {
 
 function readFormIntoState() {
   state.budget = clampNum(Number(els.budgetNumber.value) || 80, 10, 1000);
-  state.days = clampNum(Number(els.daysRange.value) || 7, 1, 14);
+  state.days = clampNum(Number(state.days) || 7, 3, 14);
   state.safetyBuffer = els.buffer.checked;
   state.includePantry = els.pantry.checked;
   const mode = document.querySelector('input[name="mode"]:checked');
@@ -542,6 +548,22 @@ function renderShopping(recipes, evaluation) {
         </div>`).join('')}
     </div>` : '';
 
+  const leftAmt = state.budget - evaluation.packCost;
+  const takeoutIdeas = [
+    [t('pizzaIdea'), t('pizzaSub'), '~$10'],
+    [t('chickenIdea'), t('chickenSub'), '~$8'],
+    [t('foodcourtIdea'), t('foodcourtSub'), '~$20'],
+  ];
+  const takeoutHtml = leftAmt > 0 ? `
+    <div class="takeout-card">
+      <h3>${t('takeoutTitle')}</h3>
+      <p style="margin:0;color:var(--muted)">${t('takeoutLeft', { amt: formatMoney(leftAmt) })}</p>
+      ${takeoutIdeas.map(([name, sub, price]) => `
+        <div class="takeout-idea"><div><div class="it">${escapeHtml(name)}</div><div class="id">${escapeHtml(sub)}</div></div><span class="price">${price}</span></div>`).join('')}
+      <a class="btn btn-primary takeout-btn" href="https://www.google.com/maps/search/cheap+eats+near+me" target="_blank" rel="noopener">${t('cheapPlacesBtn')}</a>
+      <p class="hint" style="text-align:center">${t('takeoutNote')}</p>
+    </div>` : '';
+
   const groupsHtml = orderedCats.map((cat) => `
     <h3 class="shop-group-title">${escapeHtml(catName(cat))}</h3>
     <ul class="shop-list">
@@ -592,6 +614,7 @@ function renderShopping(recipes, evaluation) {
   els.shopping.innerHTML = `
     <h2>${t('shoppingTitle')} <span style="color:var(--muted);font-weight:600;font-size:.95rem">${t('tickedOff', { a: boughtCount, b: buyLines.length })}</span></h2>
     <p style="margin:0;color:var(--muted)">${t('shoppingIntro', { n: state.adults + state.children })}</p>
+    ${takeoutHtml}
     ${spendHtml}
     ${groupsHtml}
     ${leftoversHtml}
@@ -626,6 +649,7 @@ function onStepper(btn) {
   const delta = Number(deltaRaw);
   if (field === 'adults') state.adults = clampNum(state.adults + delta, 1, 12);
   if (field === 'children') state.children = clampNum(state.children + delta, 0, 12);
+  if (field === 'days') { state.days = clampNum(state.days + delta, 3, 14); els.daysOut.textContent = state.days; updateBudgetHint(); }
   els.adultsOut.textContent = state.adults;
   els.childrenOut.textContent = state.children;
   updateServingsHint();
@@ -635,13 +659,11 @@ function onStepper(btn) {
 
 els.form.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (currentStep < 3) {
-    if (currentStep === 1) {
-      const b = Number(els.budgetNumber.value);
-      if (!(b >= 10)) { showStatus(t('budgetAtLeast10')); els.budgetNumber.focus(); return; }
-      readFormIntoState();
-    }
-    showStep(currentStep + 1);
+  if (currentStep === 1) {
+    const b = Number(els.budgetNumber.value);
+    if (!(b >= 10)) { showStatus(t('budgetAtLeast10')); els.budgetNumber.focus(); return; }
+    readFormIntoState();
+    showStep(2);
     return;
   }
   const plan = generate();
@@ -650,7 +672,7 @@ els.form.addEventListener('submit', (e) => {
   showStatus(plan.recipes.length
     ? t('planReady', { n: plan.recipes.length, cost: formatMoney(plan.evaluation.packCost) })
     : t('budgetTooLowStatus'));
-  showStep(4);
+  showStep(3);
 });
 
 document.addEventListener('click', (e) => {
@@ -683,7 +705,7 @@ document.addEventListener('click', (e) => {
   }
 
   const gotoBtn = e.target.closest('[data-goto-step]');
-  if (gotoBtn) { showStep(Number(gotoBtn.dataset.gotoStep)); return; }
+  if (gotoBtn) { showStep(gotoBtn.dataset.gotoStep === 'options' ? 'options' : Number(gotoBtn.dataset.gotoStep)); return; }
   const nextBtn = e.target.closest('[data-step-next]');
   if (nextBtn) {
     const target = Number(nextBtn.dataset.stepNext);
@@ -890,13 +912,7 @@ els.budgetNumber.addEventListener('input', () => {
     markStale();
   }
 });
-els.daysRange.addEventListener('input', () => {
-  state.days = Number(els.daysRange.value);
-  els.daysOut.textContent = state.days;
-  updateBudgetHint();
-  saveState();
-  markStale();
-});
+// Days are adjusted with the stepper on page 2 (see onStepper).
 els.pantry.addEventListener('change', () => {
   state.includePantry = els.pantry.checked;
   saveState();
@@ -1018,7 +1034,7 @@ function applyShare(p) {
     children: clampNum(Number(p.c) || 0, 0, 12),
     days: clampNum(Number(p.d) || 7, 1, 14),
     mealsPerDay: perDay,
-    mode: ['mix', 'cheap', 'quick'].includes(p.mode) ? p.mode : 'mix',
+    mode: ['mix', 'cheap', 'quick', 'chef'].includes(p.mode) ? p.mode : 'mix',
     safetyBuffer: p.buf !== false,
     includePantry: !!p.pan,
     vegetarian: !!p.veg, avoidPeanut: !!p.np, avoidEgg: !!p.ne, avoidFish: !!p.nf,
@@ -1034,7 +1050,7 @@ function applyShare(p) {
     cookedIds: validIds(p.ck, new Set(recipeById.keys())),
     customPrices: (p.prices && typeof p.prices === 'object') ? p.prices : {},
     purchased: [], actualSpend: null, actualBasePackCost: null,
-    wizardStep: 4,
+    wizardStep: 3,
   };
 }
 
@@ -1107,12 +1123,13 @@ if (!savedValid) {
   generate(state.seed || 42);
 }
 render();
-showStep(state.wizardStep >= 1 && state.wizardStep <= 5 ? state.wizardStep : 1);
+showStep(state.wizardStep || 1);
 // Deep links: #meals / #shopping jump straight to those steps.
 function hashStep() {
   if (['#about', '#privacy', '#credits'].includes(location.hash)) { openTrust(location.hash.slice(1)); return; }
-  if (location.hash === '#meals') showStep(4);
-  else if (location.hash === '#shopping') showStep(5);
+  if (location.hash === '#meals') showStep(3);
+  else if (location.hash === '#shopping') showStep(4);
+  else if (location.hash === '#options') showStep('options');
   else {
     const themeMatch = location.hash.match(/^#theme-(light|aura|dark)$/);
     if (themeMatch) {
@@ -1121,7 +1138,7 @@ function hashStep() {
       applyTheme();
       return;
     }
-    const m = location.hash.match(/^#step([1-5])$/);
+    const m = location.hash.match(/^#step([1-4])$/);
     if (m) showStep(Number(m[1]));
   }
 }

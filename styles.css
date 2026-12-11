@@ -345,6 +345,22 @@ input[type="range"] { accent-color: var(--teal); width: 100%; height: 28px; }
 .trust-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .trust-dialog p { margin: 0 0 12px; line-height: 1.55; }
 
+/* ---- Footer theme changer + simple-flow extras ---- */
+.theme-toggle { display: flex; width: fit-content; margin: 12px auto 0; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--paper); }
+.theme-toggle button { border: 0; background: transparent; font: inherit; font-weight: 800; font-size: 0.82rem; padding: 8px 16px; cursor: pointer; color: var(--muted); }
+.theme-toggle button[aria-pressed="true"] { background: var(--brand-grad); color: #ffffff; }
+.more-options-link { display: block; margin: 4px auto 0; color: var(--accent-dark); font-weight: 800; font-size: 1rem; }
+.back-link { display: inline-block; margin-bottom: 10px; font-weight: 800; color: var(--accent-dark); }
+.divider { border-top: 1px solid var(--line); margin: 18px 0 4px; }
+.takeout-card { border: 2px solid var(--brand-2); box-shadow: 0 0 0 4px var(--teal-soft); border-radius: 16px; padding: 16px 18px; margin: 16px 0 4px; background: var(--paper); }
+.takeout-card h3 { margin: 0 0 2px; }
+.takeout-amt { font-size: 1.5rem; font-weight: 900; color: var(--accent-dark); }
+.takeout-idea { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.takeout-idea .it { font-weight: 900; }
+.takeout-idea .id { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+.takeout-idea .price { font-weight: 900; color: var(--accent-dark); white-space: nowrap; }
+.takeout-btn { display: block; text-align: center; text-decoration: none; margin-top: 14px; }
+
 /* ---- Polish: card hover, badges, spend chart ---- */
 .meal-card { transition: transform 0.18s ease, box-shadow 0.18s ease; }
 .meal-photo img { transition: transform 0.35s ease; }
@@ -363,6 +379,10 @@ input[type="range"] { accent-color: var(--teal); width: 100%; height: 28px; }
 .spend-bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .spend-bar > div { height: 100%; background: var(--brand-grad); border-radius: 999px; }
 @media (max-width: 560px) { .spend-row { grid-template-columns: 92px 1fr 58px; } }
+
+.form-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.form-row .lab { font-size: 1.18rem; font-weight: 800; }
+.form-row .stepper { border: 0; overflow: visible; }
 
 /* ---- Themes: Light / Aura (default) / Dark ---- */
 :root[data-theme="light"] {

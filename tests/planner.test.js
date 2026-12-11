@@ -255,6 +255,16 @@ check('equipment filter only allows recipes the kitchen can make', () => {
   }
 });
 
+check('chef mode spends more per serving than cheap, still in budget with no repeats', () => {
+  const base = { budget: 180, adults: 2, children: 2, days: 7, mealsPerDay: 3, seed: 42, ingredients: INGREDIENTS, recipes: RECIPES };
+  const cheap = generatePlan({ ...base, mode: 'cheap' });
+  const chef = generatePlan({ ...base, mode: 'chef' });
+  assert.equal(chef.recipes.length, 21);
+  assert.equal(new Set(chef.recipes.map((r) => r.id)).size, 21, 'chef mode repeats a recipe');
+  assert.ok(chef.evaluation.packCost <= 180, `chef pack cost ${chef.evaluation.packCost} over budget`);
+  assert.ok(chef.evaluation.consumedCost > cheap.evaluation.consumedCost, 'chef mode should spend more per serving than cheap mode');
+});
+
 check('deterministic: same seed gives same plan', () => {
   const args = { budget: 80, adults: 2, children: 2, days: 7, mode: 'mix', seed: 123, ingredients: INGREDIENTS, recipes: RECIPES };
   const a = generatePlan(args).recipes.map((r) => r.id).join(',');

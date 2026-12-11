@@ -31,6 +31,9 @@ export function slotSequence(days, mealsPerDay) {
   return seq;
 }
 
+// "Chef's Special" prestige by protein (fancier proteins score higher).
+const PRESTIGE = { Beef: 3, Tuna: 3, Chicken: 2.5, Ham: 2, Turkey: 1.5, Sausage: 1.5, Egg: 1, Cheese: 1, Yogurt: 1, Beans: 0.5, Lentils: 0.5, Chickpeas: 0.5, Peanut: 0.5, Potato: 0, Oats: 0 };
+
 function slotProteinCap(mode, slot, days, totalSlots) {
   if (mode === 'cheap') return Math.max(3, Math.ceil(totalSlots / 3));
   if (slot === 'breakfast') return 99;
@@ -262,6 +265,25 @@ export function generatePlan({
     if (mode === 'quick') {
       return 34 * costScore + 46 * timeScore + 8 * nutritionScore + 6 * newProtein + 6 * newCuisine + jitter * 46 + favBonus;
     }
+    if (mode === 'chef') {
+      // Chef's Special: spend closer to the allowance on fancier proteins, keep variety rules.
+      const costPerServingChef = equiv > 0 ? cost / equiv : cost;
+      const spendScore = allowancePerServing > 0 ? Math.min(1, costPerServingChef / allowancePerServing) : costScore;
+      const prestige = (PRESTIGE[recipe.protein] ?? 1) / 3;
+      const notSameCuisineChef = prevAssignment && prevAssignment.recipe.cuisine !== recipe.cuisine ? 1 : 0;
+      return (
+        26 * spendScore +
+        26 * prestige +
+        12 * nutritionScore +
+        12 * newProtein +
+        8 * newCuisine +
+        4 * notSameCuisineChef +
+        4 * timeScore +
+        (recipe.vegScore === 0 ? -6 : 0) +
+        jitter * 60 +
+        favBonus
+      );
+    }
     // mix (default)
     const costPerServing = equiv > 0 ? cost / equiv : cost;
     const allowanceScore = allowancePerServing > 0
@@ -427,11 +449,16 @@ export function findSwap(planRecipes, index, context) {
     const costScore = minConsumed > 0 ? Math.min(1, minConsumed / Math.max(cost, 1e-9)) : 1;
     const timeScore = 1 - Math.min(r.minutes, 60) / 60;
     const favBonus = favSet.has(r.id) ? (mode === 'mix' ? 12 : 5) : 0;
+    const chefAllowance = targetBudget > 0 && equiv > 0 ? targetBudget / (planRecipes.length * equiv) : 0;
+    const chefSpend = chefAllowance > 0 ? Math.min(1, (cost / Math.max(equiv, 1e-9)) / chefAllowance) : costScore;
+    const chefPrestige = (PRESTIGE[r.protein] ?? 1) / 3;
     const s = (mode === 'quick'
       ? 34 * costScore + 46 * timeScore + rng() * 4
       : mode === 'cheap'
         ? 80 * costScore + rng() * 4
-        : 42 * costScore + 14 * timeScore + rng() * 4) + favBonus;
+        : mode === 'chef'
+          ? 26 * chefSpend + 26 * chefPrestige + rng() * 4
+          : 42 * costScore + 14 * timeScore + rng() * 4) + favBonus;
     candidates.push({ r, s });
   }
   candidates.sort((a, b) => b.s - a.s);

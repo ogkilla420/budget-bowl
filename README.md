@@ -7,8 +7,10 @@ whether to plan **3 meals a day (default)** or dinner only.
 **You get:** varied breakfasts, lunches and dinners — **no repeats by default** — plus one
 consolidated, pack-aware shopping list with estimated prices and a cost per serving.
 
-Alternatives built in: **Cheapest stretch** (max dinners per dollar, repeats allowed) and
-**Quick dinners** (mostly ≤35 minutes).
+Styles built in: **Cheap** (most food for your money, repeats allowed),
+**Mix it up** (default; varied, no repeats), and **Chef’s Special** (fancier dinners
+within the same budget). Leftover budget can become a cheap takeout night from the
+shopping list.
 
 ## Why estimates, not live prices?
 
