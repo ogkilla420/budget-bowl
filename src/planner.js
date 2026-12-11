@@ -11,6 +11,30 @@ export function recipeEquipmentOk(recipe, ownedIds) {
   return needs.length === 0 || needs.some((e) => owned.has(e));
 }
 
+// Nutrition-ish flags derived from recipe protein type + ingredients (estimates, not lab data).
+export function nutritionFlags(recipe) {
+  const ids = new Set(recipe.ingredients.map(([id]) => id));
+  const fish = recipe.protein === 'Tuna' || recipe.protein === 'Fish' || ids.has('canned-tuna') || ids.has('white-fish');
+  const dairy = ['milk', 'yogurt', 'shredded-cheese', 'sliced-cheese', 'sour-cream'].some((x) => ids.has(x));
+  const fruit = ['banana', 'apple', 'frozen-blueberries'].some((x) => ids.has(x));
+  const beanMain = ['Beans', 'Lentils', 'Chickpeas', 'Peanut'].includes(recipe.protein);
+  return { fish, dairy, fruit, beanMain };
+}
+
+export function isBeanMain(recipe) {
+  return ['Beans', 'Lentils', 'Chickpeas', 'Peanut'].includes(recipe.protein);
+}
+
+// Taste/quality score 1..5: curated appeal when present, otherwise derived from protein familiarity + scores.
+export function qualityScore(recipe) {
+  if (typeof recipe.appeal === 'number') return Math.max(1, Math.min(5, recipe.appeal));
+  let q = 3 + ((recipe.proteinScore || 2) - 2) * 0.6;
+  if (['Chicken', 'Beef', 'Tuna', 'Fish', 'Egg', 'Cheese', 'Sausage', 'Ham'].includes(recipe.protein)) q += 0.5;
+  if ((recipe.kid ?? 3) >= 4) q += 0.3;
+  if (isBeanMain(recipe)) q -= 0.4;
+  return Math.max(1, Math.min(5, q));
+}
+
 export function recipeFitsSlot(recipe, slot) {
   if (Array.isArray(recipe.slots)) return recipe.slots.includes(slot);
   return slot === 'dinner';
@@ -190,6 +214,7 @@ export function generatePlan({
   avoidFish = false,
   leftoverLunch = false,
   equipmentIds = null,
+  lastWeekIds = null,
 }) {
   const equiv = equivalentServings(adults, children);
   const pricedMap = pricedIngredients(ingredients, overrides, estimateFactor);
@@ -201,6 +226,8 @@ export function generatePlan({
 
   const excludeSet = new Set(excludeIds || []);
   const favSet = new Set(favoriteIds || []);
+  const lastWeekSet = new Set(lastWeekIds || []);
+  let beanMainCount = 0;
   const filterOpts = { vegetarian, avoidPeanut, avoidEgg, avoidFish };
   const poolRecipes = recipes.filter((r) => !excludeSet.has(r.id) && !recipeExcluded(r, filterOpts) && recipeEquipmentOk(r, equipmentIds));
 
@@ -242,6 +269,8 @@ export function generatePlan({
     }
     if (rc > 0) return false;
     if (pc >= cap) return false;
+    // Default modes: bean/lentil/peanut mains are budget tools, not everyday headlines.
+    if (slot !== 'breakfast' && isBeanMain(recipe) && beanMainCount >= 2) return false;
     if (
       slot !== 'breakfast' && prevAssignment && prevAssignment.slot !== 'breakfast' &&
       prevAssignment.recipe.cuisine === recipe.cuisine
@@ -256,6 +285,11 @@ export function generatePlan({
     const nutritionScore = ((recipe.proteinScore || 0) + (recipe.vegScore || 0)) / 6;
     const jitter = rng() * 0.08;
     const favBonus = favSet.has(recipe.id) ? (mode === 'mix' ? 12 : 5) : 0;
+    const avoidPenalty = lastWeekSet.has(recipe.id) && !favSet.has(recipe.id) ? 15 : 0;
+    const qualityBonus = 10 * (qualityScore(recipe) / 5);
+    const flags = nutritionFlags(recipe);
+    const fishBonus = flags.fish && !assignments.some((a) => nutritionFlags(a.recipe).fish) ? 8 : 0;
+    const dayBonus = slot === 'breakfast' && (flags.dairy || flags.fruit) ? 3 : 0;
     const newProtein = (proteinCounts.get(`${slot}:${recipe.protein}`) || 0) === 0 ? 1 : 0;
     const newCuisine = !assignments.some((a) => a.slot === slot && a.recipe.cuisine === recipe.cuisine) ? 1 : 0;
 
@@ -263,7 +297,7 @@ export function generatePlan({
       return 80 * costScore + 6 * newProtein + 4 * newCuisine + 4 * nutritionScore + jitter * 80 + favBonus;
     }
     if (mode === 'quick') {
-      return 34 * costScore + 46 * timeScore + 8 * nutritionScore + 6 * newProtein + 6 * newCuisine + jitter * 46 + favBonus;
+      return 34 * costScore + 46 * timeScore + 8 * nutritionScore + 6 * newProtein + 6 * newCuisine + jitter * 46 + favBonus - avoidPenalty;
     }
     if (mode === 'chef') {
       // Chef's Special: spend closer to the allowance on fancier proteins, keep variety rules.
@@ -281,7 +315,7 @@ export function generatePlan({
         4 * timeScore +
         (recipe.vegScore === 0 ? -6 : 0) +
         jitter * 60 +
-        favBonus
+        favBonus + fishBonus + dayBonus - avoidPenalty
       );
     }
     // mix (default)
@@ -300,7 +334,7 @@ export function generatePlan({
       9 * newCuisine +
       6 * notSameCuisineAsPrev +
       jitter * 90 +
-      favBonus
+      favBonus + qualityBonus + fishBonus + dayBonus - avoidPenalty
     );
   };
 
@@ -356,6 +390,7 @@ export function generatePlan({
     recipeCounts.set(picked.id, (recipeCounts.get(picked.id) || 0) + 1);
     const key = `${slot}:${picked.protein}`;
     proteinCounts.set(key, (proteinCounts.get(key) || 0) + 1);
+    if (slot !== 'breakfast' && isBeanMain(picked)) beanMainCount += 1;
   }
 
   const evaluation = evaluatePlan(selected, pricedMap, equiv, { includePantry, ownedIds, factors: selectedFactors });

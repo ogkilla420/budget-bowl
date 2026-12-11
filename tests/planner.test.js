@@ -265,6 +265,16 @@ check('chef mode spends more per serving than cheap, still in budget with no rep
   assert.ok(chef.evaluation.consumedCost > cheap.evaluation.consumedCost, 'chef mode should spend more per serving than cheap mode');
 });
 
+check('default modes cap bean/lentil mains and avoid last week by default', () => {
+  const base = { budget: 180, adults: 2, children: 2, days: 7, mealsPerDay: 3, mode: 'mix', seed: 42, ingredients: INGREDIENTS, recipes: RECIPES };
+  const plan = generatePlan(base);
+  const beanMains = plan.assignments.filter((a) => a.slot !== 'breakfast' && ['Beans', 'Lentils', 'Chickpeas', 'Peanut'].includes(a.recipe.protein));
+  assert.ok(beanMains.length <= 2, `bean mains ${beanMains.length} exceeds cap of 2`);
+  const again = generatePlan({ ...base, lastWeekIds: plan.recipes.map((r) => r.id) });
+  const overlap = again.recipes.filter((r) => plan.recipes.some((p) => p.id === r.id)).length;
+  assert.ok(overlap < plan.recipes.length, 'last-week avoidance should reduce overlap');
+});
+
 check('deterministic: same seed gives same plan', () => {
   const args = { budget: 80, adults: 2, children: 2, days: 7, mode: 'mix', seed: 123, ingredients: INGREDIENTS, recipes: RECIPES };
   const a = generatePlan(args).recipes.map((r) => r.id).join(',');

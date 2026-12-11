@@ -8,6 +8,7 @@ import {
   generatePlan,
   findSwap,
   minIncrementalPackCost,
+  nutritionFlags,
 } from './planner.js';
 import {
   translate,
@@ -55,7 +56,7 @@ const DEFAULTS = {
   equipmentIds: ['stove', 'oven', 'microwave'],
   selectedIds: [], slots: [], seed: 42,
   customPrices: {}, purchased: [], actualSpend: null, actualBasePackCost: null,
-  ownedIds: [], neverAgainIds: [], favoriteIds: [], cookedIds: [],
+  ownedIds: [], neverAgainIds: [], favoriteIds: [], cookedIds: [], lastWeekIds: [],
 };
 
 let state = loadState();
@@ -268,6 +269,7 @@ function plannerContext(extra = {}) {
     avoidEgg: !!state.avoidEgg, avoidFish: !!state.avoidFish,
     leftoverLunch: !!state.leftoverLunch,
     equipmentIds: state.equipmentIds || [],
+    lastWeekIds: state.lastWeekIds || [],
     factors: deriveFactors(state.selectedIds || [], state.slots || []),
     ...extra,
   };
@@ -276,7 +278,9 @@ function plannerContext(extra = {}) {
 function generate(newSeed) {
   readFormIntoState();
   state.seed = newSeed != null ? newSeed : Math.floor(Math.random() * 1e9) + 1;
+  const prevIds = [...(state.selectedIds || [])];
   const plan = generatePlan(plannerContext({ seed: state.seed }));
+  state.lastWeekIds = prevIds.filter((id) => !(state.favoriteIds || []).includes(id));
   state.selectedIds = plan.recipes.map((r) => r.id);
   state.slots = plan.slots || [];
   currentDay = 1;
@@ -311,18 +315,22 @@ function spiceLabel(n) { return t(`spice${Math.min(2, n || 0)}`); }
 
 function render() {
   const { recipes, evaluation, pricedMap, equiv, slots } = currentPlan();
-  renderSummary(recipes, evaluation);
+  renderSummary(recipes, evaluation, slots);
   renderMeals(recipes, pricedMap, equiv, slots);
   renderShopping(recipes, evaluation);
 }
 
-function renderSummary(recipes, evaluation) {
+function renderSummary(recipes, evaluation, slots) {
   const { packCost } = evaluation;
   const low = packCost * 0.97;
   const high = packCost * 1.08;
   const over = packCost > state.budget;
   const left = state.budget - packCost;
   const pct = state.budget > 0 ? Math.min(100, (packCost / state.budget) * 100) : 0;
+  const dinnerRecipes = recipes.filter((r, i) => (slots || [])[i] === 'dinner');
+  const proteinOk = dinnerRecipes.length > 0 && dinnerRecipes.every((r) => (r.proteinScore || 0) >= 2);
+  const vegOk = recipes.length > 0 && recipes.filter((r) => (r.vegScore || 0) >= 1).length >= recipes.length * 0.5;
+  const fishOk = recipes.some((r) => nutritionFlags(r).fish);
 
   const totalMeals = state.days * (state.mealsPerDay >= 3 ? 3 : 1);
 
@@ -363,6 +371,9 @@ function renderSummary(recipes, evaluation) {
         <span class="stat-chip">${t('avgCooking', { n: Math.round(evaluation.avgMinutes) })}</span>
         <span class="stat-chip">${t('proteinsChip', { n: recipes.length ? new Set(recipes.map(r=>r.protein)).size : 0 })}</span>
         <span class="stat-chip">${t('stylesChip', { n: recipes.length ? new Set(recipes.map(r=>r.cuisine)).size : 0 })}</span>
+        ${proteinOk ? `<span class="stat-chip">✓ ${t('healthProtein')}</span>` : ''}
+        ${vegOk ? `<span class="stat-chip">✓ ${t('healthVeg')}</span>` : ''}
+        ${fishOk ? `<span class="stat-chip">✓ ${t('healthFish')}</span>` : ''}
         ${recipes.length ? `<span class="stat-chip">${t('cookedChip', { a: recipes.filter((r) => (state.cookedIds || []).includes(r.id)).length, b: recipes.length })}</span>` : ''}
         ${left > 0 ? `<span class="stat-chip">${t('keptUnder', { amt: formatMoney(left) })}</span>` : ''}
       </div>
@@ -958,7 +969,7 @@ els.installBtn.addEventListener('click', async () => {
 
 els.resetBtn.addEventListener('click', () => {
   localStorage.removeItem(LS_KEY);
-  state = { ...DEFAULTS, ownedIds: [], neverAgainIds: [], favoriteIds: [], customPrices: {}, purchased: [], selectedIds: [], slots: [] };
+  state = { ...DEFAULTS, ownedIds: [], neverAgainIds: [], favoriteIds: [], cookedIds: [], lastWeekIds: [], customPrices: {}, purchased: [], selectedIds: [], slots: [] };
   syncInputsFromState();
   generate(state.seed);
   render();
@@ -1002,7 +1013,7 @@ function encodeShare() {
     v: 1, b: state.budget, a: state.adults, c: state.children, d: state.days,
     m: state.mealsPerDay, mode: state.mode, buf: state.safetyBuffer, pan: state.includePantry,
     seed: state.seed, ids: state.selectedIds, slots: state.slots,
-    own: state.ownedIds || [], never: state.neverAgainIds || [], fav: state.favoriteIds || [], ck: state.cookedIds || [],
+    own: state.ownedIds || [], never: state.neverAgainIds || [], fav: state.favoriteIds || [], ck: state.cookedIds || [], lw: state.lastWeekIds || [],
     veg: !!state.vegetarian, np: !!state.avoidPeanut, ne: !!state.avoidEgg, nf: !!state.avoidFish,
     left: !!state.leftoverLunch, lang: state.lang === 'es' ? 'es' : 'en',
     equip: state.equipmentIds || [],
@@ -1048,6 +1059,7 @@ function applyShare(p) {
     neverAgainIds: validIds(p.never, new Set(recipeById.keys())),
     favoriteIds: validIds(p.fav, new Set(recipeById.keys())),
     cookedIds: validIds(p.ck, new Set(recipeById.keys())),
+    lastWeekIds: validIds(p.lw, new Set(recipeById.keys())),
     customPrices: (p.prices && typeof p.prices === 'object') ? p.prices : {},
     purchased: [], actualSpend: null, actualBasePackCost: null,
     wizardStep: 3,

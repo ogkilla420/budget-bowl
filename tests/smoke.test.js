@@ -46,7 +46,8 @@ check('app wiring: wizard, day nav, cooking stepper, photo fallbacks', () => {
     'data-fav', 'data-never', 'share-plan-btn', 'encodeShare', 'data-owned', 'plannerContext',
     'applyI18n', '[data-lang]', 'deriveFactors', 'applyTheme', '[data-theme-choice]',
     'openTrust', '[data-open-dialog]', 'navigator.share', 'data-cooked', 'spendByCategory', 'beforeinstallprompt',
-    'data-equip', 'equipmentIds', 'equipAirfryerChip', 'takeoutTitle', 'cheapPlacesBtn']) {
+    'data-equip', 'equipmentIds', 'equipAirfryerChip', 'takeoutTitle', 'cheapPlacesBtn',
+    'nutritionFlags', 'healthProtein', 'lastWeekIds']) {
     assert.ok(appJs.includes(needle), `app.js missing ${needle}`);
   }
 });
@@ -78,8 +79,8 @@ check('PWA basics: manifest parses and service worker is present', () => {
 });
 
 // Recipes/ingredients whose Commons photo could not be found acceptably; UI falls back to a tile.
-const KNOWN_MISSING_RECIPES = new Set(['tuna-slaw-cakes']);
-const KNOWN_MISSING_INGREDIENTS = new Set(['canned-tomatoes']);
+const KNOWN_MISSING_RECIPES = new Set(['tuna-slaw-cakes', 'homemade-pizza', 'white-fish-traybake', 'tuna-salad-sandwich', 'ham-cheese-rollups', 'berry-banana-smoothie', 'breakfast-pizza-bagel']);
+const KNOWN_MISSING_INGREDIENTS = new Set(['canned-tomatoes', 'frozen-spinach', 'white-fish']);
 
 check('recipe photos: every recipe has a photo or is a known-missing fallback', () => {
   const missing = RECIPES.filter((r) => !existsSync(`images/recipes/${r.id}.jpg`)).map((r) => r.id);
