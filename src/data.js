@@ -1,5 +1,6 @@
 // Budget Bowl data
 import { RECIPE_STEPS, RECIPE_EQUIPMENT } from './details.js';
+import { RECIPE_STEPS_ES } from './details-es.js';
 // Prices are typical US budget-store estimates (per purchase unit), not live shelf prices.
 // pricePerUnit is in the ingredient's canonical recipe unit.
 // Pantry staples are assumed to already be at home unless the user opts to buy them.
@@ -391,5 +392,8 @@ export const RECIPES = [...DINNER_RECIPES, ...LUNCH_RECIPES, ...BREAKFAST_RECIPE
 // Full step-by-step instructions (temps/times) override the short starter steps.
 for (const r of RECIPES) {
   if (RECIPE_STEPS[r.id]) r.steps = RECIPE_STEPS[r.id];
+  r.stepsEs = RECIPE_STEPS_ES[r.id] || null;
   r.equipment = RECIPE_EQUIPMENT[r.id] || ['stove'];
 }
+
+export const PRICES_AS_OF = 'Dec 2026';

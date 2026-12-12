@@ -37,7 +37,7 @@ check('all element ids used by app.js exist in index.html', () => {
     'status', 'summary', 'meals', 'day-nav', 'shopping', 'reset-data-btn', 'install-hint-btn',
     'diet-veg-check', 'diet-peanut-check', 'diet-egg-check', 'diet-fish-check',
     'owned-list', 'owned-count', 'shuffle-btn', 'leftover-check', 'next-week-btn',
-    'equip-stove', 'equip-oven', 'equip-airfryer', 'equip-microwave', 'equip-slow'];
+    'equip-stove', 'equip-oven', 'equip-airfryer', 'equip-microwave', 'equip-slow', 'start-date', 'kidage-row'];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), `missing #${id}`);
 });
 
@@ -48,7 +48,8 @@ check('app wiring: wizard, day nav, cooking stepper, photo fallbacks', () => {
     'applyI18n', '[data-lang]', 'deriveFactors', 'applyTheme', '[data-theme-choice]',
     'openTrust', '[data-open-dialog]', 'navigator.share', 'data-cooked', 'spendByCategory', 'beforeinstallprompt',
     'data-equip', 'equipmentIds', 'equipAirfryerChip', 'takeoutTitle', 'cheapPlacesBtn',
-    'nutritionFlags', 'healthProtein', 'lastWeekIds', 'kidFriendly']) {
+    'nutritionFlags', 'healthProtein', 'lastWeekIds', 'kidFriendly', 'stepsFor', 'parseStepMinutes',
+    'downloadShareCard', 'data-taste']) {
     assert.ok(appJs.includes(needle), `app.js missing ${needle}`);
   }
 });

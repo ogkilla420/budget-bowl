@@ -65,10 +65,11 @@ function slotProteinCap(mode, slot, days, totalSlots) {
   return days <= 7 ? 2 : Math.max(2, Math.ceil(days / 4)); // dinner
 }
 
-export function equivalentServings(adults, children) {
+export function equivalentServings(adults, children, childFactor = 0.65) {
   const a = Math.max(0, Number(adults) || 0);
   const c = Math.max(0, Number(children) || 0);
-  return a + c * 0.65;
+  const f = Number(childFactor) > 0 ? Number(childFactor) : 0.65;
+  return a + c * f;
 }
 
 // Merge user price overrides (pack prices) into ingredient definitions.
@@ -121,23 +122,27 @@ export function recipeExcluded(recipe, { vegetarian = false, avoidPeanut = false
 
 // Evaluate a selected set of recipes: pack (upfront shop) cost, consumed cost, leftovers.
 // ownedIds: ingredients already at home — excluded from pack cost (shown as "at home").
-export function evaluatePlan(recipes, pricedMap, equivServings, { includePantry = false, ownedIds = null, factors = null } = {}) {
-  const ownedSet = ownedIds ? new Set(ownedIds) : new Set();
+export function evaluatePlan(recipes, pricedMap, equivServings, { includePantry = false, ownedIds = null, factors = null, ownedLevels = null } = {}) {
+  const ownedSet = new Set([...(ownedIds || []), ...(ownedLevels ? Object.keys(ownedLevels) : [])]);
   const quantities = aggregateQuantities(recipes, equivServings, factors);
   const lines = [];
   let packCost = 0;
   let consumedCost = 0;
   const leftovers = [];
 
-  for (const [id, needed] of quantities) {
+  for (const [id, origNeeded] of quantities) {
     const ing = pricedMap.get(id);
     if (!ing) continue;
-    consumedCost += needed * ing.unitPrice;
+    consumedCost += origNeeded * ing.unitPrice;
 
-    if (ownedSet.has(id)) {
-      lines.push({ id, needed, packs: 0, purchasedQty: 0, lineCost: 0, pantry: !!ing.pantry, owned: true, ingredient: ing });
+    const ownedFrac = ownedLevels && Object.prototype.hasOwnProperty.call(ownedLevels, id)
+      ? Math.max(0, Math.min(1, Number(ownedLevels[id]) || 0))
+      : (ownedSet.has(id) ? 1 : 0);
+    if (ownedFrac >= 1) {
+      lines.push({ id, needed: origNeeded, packs: 0, purchasedQty: 0, lineCost: 0, pantry: !!ing.pantry, owned: true, ingredient: ing });
       continue;
     }
+    const needed = origNeeded * (1 - ownedFrac);
     const isPantry = !!ing.pantry;
     if (isPantry && !includePantry) {
       lines.push({ id, needed, packs: 0, purchasedQty: 0, lineCost: 0, pantry: true, ingredient: ing });
@@ -167,13 +172,13 @@ export function evaluatePlan(recipes, pricedMap, equivServings, { includePantry 
 }
 
 // Cheapest pack-cost increase from adding one more meal to an existing selection.
-export function minIncrementalPackCost(selectedRecipes, pricedMap, equivServings, candidates, { includePantry = false, allowSelected = false, ownedIds = null } = {}) {
-  const base = evaluatePlan(selectedRecipes, pricedMap, equivServings, { includePantry, ownedIds }).packCost;
+export function minIncrementalPackCost(selectedRecipes, pricedMap, equivServings, candidates, { includePantry = false, allowSelected = false, ownedIds = null, ownedLevels = null } = {}) {
+  const base = evaluatePlan(selectedRecipes, pricedMap, equivServings, { includePantry, ownedIds, ownedLevels }).packCost;
   const selectedIds = new Set(selectedRecipes.map((r) => r.id));
   let min = Infinity;
   for (const c of candidates) {
     if (!allowSelected && selectedIds.has(c.id)) continue;
-    const delta = evaluatePlan([...selectedRecipes, c], pricedMap, equivServings, { includePantry, ownedIds }).packCost - base;
+    const delta = evaluatePlan([...selectedRecipes, c], pricedMap, equivServings, { includePantry, ownedIds, ownedLevels }).packCost - base;
     if (delta < min) min = delta;
   }
   return Number.isFinite(min) ? min : 0;
@@ -215,8 +220,11 @@ export function generatePlan({
   leftoverLunch = false,
   equipmentIds = null,
   lastWeekIds = null,
+  childFactor = 0.65,
+  tasteIds = null,
+  ownedLevels = null,
 }) {
-  const equiv = equivalentServings(adults, children);
+  const equiv = equivalentServings(adults, children, childFactor);
   const pricedMap = pricedIngredients(ingredients, overrides, estimateFactor);
   const targetBudget = budget * (safetyBuffer ? 0.95 : 1);
   const rng = mulberry32(seed || 1);
@@ -229,7 +237,7 @@ export function generatePlan({
   const lastWeekSet = new Set(lastWeekIds || []);
   let beanMainCount = 0;
   const filterOpts = { vegetarian, avoidPeanut, avoidEgg, avoidFish };
-  const poolRecipes = recipes.filter((r) => !excludeSet.has(r.id) && !recipeExcluded(r, filterOpts) && recipeEquipmentOk(r, equipmentIds));
+  const poolRecipes = recipes.filter((r) => !excludeSet.has(r.id) && !(tasteIds && tasteIds[r.id] === 'nah') && !recipeExcluded(r, filterOpts) && recipeEquipmentOk(r, equipmentIds));
 
   const consumedById = new Map(poolRecipes.map((r) => [r.id, recipeConsumedCost(r, pricedMap, equiv)]));
   const allConsumed = poolRecipes.map((r) => consumedById.get(r.id));
@@ -241,7 +249,7 @@ export function generatePlan({
   }
 
   if (!poolRecipes.length) {
-    const evaluation = evaluatePlan([], pricedMap, equiv, { includePantry, ownedIds });
+    const evaluation = evaluatePlan([], pricedMap, equiv, { includePantry, ownedIds, ownedLevels });
     return {
       recipes: [], slots: [], factors: [], assignments: [], evaluation, pricedMap,
       equivServings: equiv, targetBudget, fitsBudget: evaluation.packCost <= budget + 1e-9,
@@ -285,6 +293,7 @@ export function generatePlan({
     const nutritionScore = ((recipe.proteinScore || 0) + (recipe.vegScore || 0)) / 6;
     const jitter = rng() * 0.08;
     const favBonus = favSet.has(recipe.id) ? (mode === 'mix' ? 12 : 5) : 0;
+    const yumBonus = tasteIds && tasteIds[recipe.id] === 'yum' ? 8 : 0;
     const avoidPenalty = lastWeekSet.has(recipe.id) && !favSet.has(recipe.id) ? 15 : 0;
     const qualityBonus = 10 * (qualityScore(recipe) / 5);
     const flags = nutritionFlags(recipe);
@@ -297,7 +306,7 @@ export function generatePlan({
       return 80 * costScore + 6 * newProtein + 4 * newCuisine + 4 * nutritionScore + jitter * 80 + favBonus;
     }
     if (mode === 'quick') {
-      return 34 * costScore + 46 * timeScore + 8 * nutritionScore + 6 * newProtein + 6 * newCuisine + jitter * 46 + favBonus - avoidPenalty;
+      return 34 * costScore + 46 * timeScore + 8 * nutritionScore + 6 * newProtein + 6 * newCuisine + jitter * 46 + favBonus + yumBonus - avoidPenalty;
     }
     if (mode === 'chef') {
       // Chef's Special: spend closer to the allowance on fancier proteins, keep variety rules.
@@ -315,7 +324,7 @@ export function generatePlan({
         4 * timeScore +
         (recipe.vegScore === 0 ? -6 : 0) +
         jitter * 60 +
-        favBonus + fishBonus + dayBonus - avoidPenalty
+        favBonus + yumBonus + fishBonus + dayBonus - avoidPenalty
       );
     }
     // mix (default)
@@ -334,7 +343,7 @@ export function generatePlan({
       9 * newCuisine +
       6 * notSameCuisineAsPrev +
       jitter * 90 +
-      favBonus + qualityBonus + fishBonus + dayBonus - avoidPenalty
+      favBonus + yumBonus + qualityBonus + fishBonus + dayBonus - avoidPenalty
     );
   };
 
@@ -352,7 +361,7 @@ export function generatePlan({
       const prevDinner = [...assignments].reverse().find((a) => a.slot === 'dinner');
       if (prevDinner) {
         const ev = evaluatePlan([...selected, prevDinner.recipe], pricedMap, equiv, {
-          includePantry, ownedIds, factors: [...selectedFactors, 0.5],
+          includePantry, ownedIds, ownedLevels, factors: [...selectedFactors, 0.5],
         });
         if (ev.packCost + reserve <= targetBudget || (remainingSlots.length === 0 && ev.packCost <= targetBudget) || ev.packCost <= targetBudget) {
           picked = prevDinner.recipe;
@@ -374,7 +383,7 @@ export function generatePlan({
         .sort((a, b) => b.s - a.s);
 
       for (const { r } of scored) {
-        const ev = evaluatePlan([...selected, r], pricedMap, equiv, { includePantry, ownedIds, factors: [...selectedFactors, 1] });
+        const ev = evaluatePlan([...selected, r], pricedMap, equiv, { includePantry, ownedIds, ownedLevels, factors: [...selectedFactors, 1] });
         if (ev.packCost + reserve <= targetBudget || (remainingSlots.length === 0 && ev.packCost <= targetBudget)) {
           picked = r;
           break;
@@ -393,7 +402,7 @@ export function generatePlan({
     if (slot !== 'breakfast' && isBeanMain(picked)) beanMainCount += 1;
   }
 
-  const evaluation = evaluatePlan(selected, pricedMap, equiv, { includePantry, ownedIds, factors: selectedFactors });
+  const evaluation = evaluatePlan(selected, pricedMap, equiv, { includePantry, ownedIds, ownedLevels, factors: selectedFactors });
 
   let estimatedExtraForFullWeek = 0;
   if (selected.length < totalSlots) {
@@ -411,7 +420,7 @@ export function generatePlan({
   for (const r of poolRecipes) {
     if (!recipeFitsSlot(r, 'dinner')) continue;
     if (mode === 'quick' && r.minutes > 45) continue;
-    const ev = evaluatePlan([r], pricedMap, equiv, { includePantry, ownedIds });
+    const ev = evaluatePlan([r], pricedMap, equiv, { includePantry, ownedIds, ownedLevels });
     if (ev.packCost < cheapestSingleShop) cheapestSingleShop = ev.packCost;
   }
 
@@ -442,12 +451,15 @@ export function findSwap(planRecipes, index, context) {
     ownedIds = null, excludeIds = null, favoriteIds = null,
     vegetarian = false, avoidPeanut = false, avoidEgg = false, avoidFish = false,
     equipmentIds = null,
+    childFactor = 0.65,
+    tasteIds = null,
+    ownedLevels = null,
     factors = null,
   } = context;
   const excludeSet = new Set(excludeIds || []);
   const favSet = new Set(favoriteIds || []);
   const filterOpts = { vegetarian, avoidPeanut, avoidEgg, avoidFish };
-  const equiv = equivalentServings(context.adults, context.children);
+  const equiv = equivalentServings(context.adults, context.children, childFactor);
   const pricedMap = pricedIngredients(ingredients, overrides, estimateFactor);
   const targetBudget = budget * (safetyBuffer ? 0.95 : 1);
   const current = planRecipes[index];
@@ -472,18 +484,19 @@ export function findSwap(planRecipes, index, context) {
   const candidates = [];
   for (const r of recipes) {
     if (withoutIds.has(r.id) || r.id === current.id) continue;
-    if (excludeSet.has(r.id) || recipeExcluded(r, filterOpts) || !recipeEquipmentOk(r, equipmentIds)) continue;
+    if (excludeSet.has(r.id) || recipeExcluded(r, filterOpts) || !recipeEquipmentOk(r, equipmentIds) || (tasteIds && tasteIds[r.id] === 'nah')) continue;
     if (!recipeFitsSlot(r, slot)) continue;
     if (mode !== 'cheap' && (proteinCounts.get(`${slot}:${r.protein}`) || 0) >= cap && r.protein !== current.protein) continue;
     if (mode === 'quick' && r.minutes > 40) continue;
     const trial = [...without.slice(0, index), r, ...without.slice(index)];
     const trialFactors = planRecipes.map((_, i) => (i === index ? 1 : (Array.isArray(factors) ? (factors[i] ?? 1) : 1)));
-    const ev = evaluatePlan(trial, pricedMap, equiv, { includePantry, ownedIds, factors: trialFactors });
+    const ev = evaluatePlan(trial, pricedMap, equiv, { includePantry, ownedIds, ownedLevels, factors: trialFactors });
     if (ev.packCost > targetBudget) continue;
     const cost = recipeConsumedCost(r, pricedMap, equiv);
     const costScore = minConsumed > 0 ? Math.min(1, minConsumed / Math.max(cost, 1e-9)) : 1;
     const timeScore = 1 - Math.min(r.minutes, 60) / 60;
     const favBonus = favSet.has(r.id) ? (mode === 'mix' ? 12 : 5) : 0;
+    const yumBonus = tasteIds && tasteIds[r.id] === 'yum' ? 8 : 0;
     const chefAllowance = targetBudget > 0 && equiv > 0 ? targetBudget / (planRecipes.length * equiv) : 0;
     const chefSpend = chefAllowance > 0 ? Math.min(1, (cost / Math.max(equiv, 1e-9)) / chefAllowance) : costScore;
     const chefPrestige = (PRESTIGE[r.protein] ?? 1) / 3;
@@ -493,7 +506,7 @@ export function findSwap(planRecipes, index, context) {
         ? 80 * costScore + rng() * 4
         : mode === 'chef'
           ? 26 * chefSpend + 26 * chefPrestige + rng() * 4
-          : 42 * costScore + 14 * timeScore + rng() * 4) + favBonus;
+          : 42 * costScore + 14 * timeScore + rng() * 4) + favBonus + yumBonus;
     candidates.push({ r, s });
   }
   candidates.sort((a, b) => b.s - a.s);

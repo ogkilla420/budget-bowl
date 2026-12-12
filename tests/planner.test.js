@@ -23,6 +23,7 @@ check('data integrity: recipes reference real ingredients, have steps', () => {
   for (const r of RECIPES) {
     assert.ok(r.ingredients.length >= 3, `${r.id} too few ingredients`);
     assert.ok(r.steps.length >= 5, `${r.id} needs full step-by-step instructions (5+ steps), got ${r.steps.length} steps`);
+    assert.ok(r.stepsEs && r.stepsEs.length >= 5, `${r.id} needs Spanish steps (5+)`);
     for (const [id, qty] of r.ingredients) {
       assert.ok(ids.has(id), `${r.id} references unknown ingredient ${id}`);
       assert.ok(Number.isFinite(qty) && qty > 0, `${r.id}/${id} bad qty`);
@@ -273,6 +274,24 @@ check('default modes cap bean/lentil mains and avoid last week by default', () =
   const again = generatePlan({ ...base, lastWeekIds: plan.recipes.map((r) => r.id) });
   const overlap = again.recipes.filter((r) => plan.recipes.some((p) => p.id === r.id)).length;
   assert.ok(overlap < plan.recipes.length, 'last-week avoidance should reduce overlap');
+});
+
+check('kid-age portions scale servings', () => {
+  assert.equal(equivalentServings(2, 2, 1.1), 4.2);
+  assert.equal(equivalentServings(2, 2, 0.4), 2.8);
+});
+
+check('taste nah excludes a recipe; partial owned pantry reduces packs', () => {
+  const base = { budget: 180, adults: 2, children: 2, days: 7, mealsPerDay: 3, mode: 'mix', seed: 42, ingredients: INGREDIENTS, recipes: RECIPES };
+  const first = generatePlan(base).recipes[0];
+  const plan = generatePlan({ ...base, tasteIds: { [first.id]: 'nah' } });
+  assert.ok(!plan.recipes.some((r) => r.id === first.id), `${first.id} should be excluded by nah`);
+
+  const priced = pricedIngredients(INGREDIENTS);
+  const recipe = RECIPES.find((r) => r.id === 'chicken-rice-bowls');
+  const full = evaluatePlan([recipe, recipe, recipe], priced, 30, {});
+  const partial = evaluatePlan([recipe, recipe, recipe], priced, 30, { ownedLevels: { rice: 0.5 } });
+  assert.ok(partial.packCost < full.packCost, 'half-owned rice should cost less than full packs');
 });
 
 check('deterministic: same seed gives same plan', () => {

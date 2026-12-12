@@ -1,4 +1,4 @@
-import { INGREDIENTS, RECIPES, CATEGORY_ORDER } from './data.js';
+import { INGREDIENTS, RECIPES, CATEGORY_ORDER, PRICES_AS_OF } from './data.js';
 import {
   equivalentServings,
   evaluatePlan,
@@ -54,6 +54,8 @@ const DEFAULTS = {
   vegetarian: false, avoidPeanut: false, avoidEgg: false, avoidFish: false,
   leftoverLunch: false, lang: 'en', theme: 'aura',
   equipmentIds: ['stove', 'oven', 'microwave'],
+  kidAge: 'kid', storeType: 'budget', costArea: 'med',
+  tasteIds: {}, ownedLevels: {}, startDate: '',
   selectedIds: [], slots: [], seed: 42,
   customPrices: {}, purchased: [], actualSpend: null, actualBasePackCost: null,
   ownedIds: [], neverAgainIds: [], favoriteIds: [], cookedIds: [], lastWeekIds: [],
@@ -83,6 +85,54 @@ function deriveFactors(ids, slots) {
       ? 0.5
       : 1
   ));
+}
+
+const KID_FACTORS = { toddler: 0.4, kid: 0.65, teen: 1.1 };
+function kidFactor() { return KID_FACTORS[state.kidAge] || 0.65; }
+function priceFactor() {
+  const store = state.storeType === 'regular' ? 1.18 : 1;
+  const area = { low: 0.9, med: 1, high: 1.25 }[state.costArea] || 1;
+  return store * area;
+}
+function todayISO(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function parseISODate(s) {
+  const parts = String(s || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return new Date();
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+function dateForDay(dayNum) {
+  const d = parseISODate(state.startDate || todayISO());
+  d.setDate(d.getDate() + (dayNum - 1));
+  return new Intl.DateTimeFormat(isEs() ? 'es' : 'en', { weekday: 'short', day: 'numeric', month: 'short' }).format(d);
+}
+function stepsFor(recipe) {
+  return isEs() && recipe.stepsEs && recipe.stepsEs.length ? recipe.stepsEs : recipe.steps;
+}
+function parseStepMinutes(text) {
+  const m = String(text || '').match(/(\d+)\s*(?:[-–—]\s*(\d+))?\s*(?:minutes?|min)\b/);
+  if (!m) return null;
+  return parseInt(m[2] || m[1], 10) || null;
+}
+let activeTimer = null;
+function stopTimer() {
+  if (activeTimer) { clearInterval(activeTimer.int); activeTimer = null; }
+}
+function updateTimerButton(box, recipe) {
+  const btn = box.querySelector('[data-timer-btn]');
+  if (!btn || !recipe) return;
+  const list = stepsFor(recipe);
+  const idx = Number(box.dataset.step || 0);
+  const mins = idx < list.length ? parseStepMinutes(list[idx]) : null;
+  if (mins) {
+    btn.hidden = false;
+    btn.dataset.timerMins = String(mins);
+    btn.textContent = t('timerBtn', { n: mins });
+    btn.classList.remove('timer-running');
+  } else {
+    btn.hidden = true;
+  }
 }
 
 function applyI18n() {
@@ -174,6 +224,9 @@ function loadState() {
     if (typeof parsed.wizardStep === 'number') {
       merged.wizardStep = ({ 1: 1, 2: 1, 3: 2, 4: 3, 5: 4 })[parsed.wizardStep] || 1;
     }
+    if (!merged.ownedLevels && Array.isArray(merged.ownedIds)) {
+      merged.ownedLevels = Object.fromEntries(merged.ownedIds.map((id) => [id, 1]));
+    }
     return merged;
   } catch {
     return { ...DEFAULTS };
@@ -208,6 +261,13 @@ function syncInputsFromState() {
   if (els.dietFish) els.dietFish.checked = !!state.avoidFish;
   if (els.leftover) els.leftover.checked = !!state.leftoverLunch;
   document.querySelectorAll('[data-equip]').forEach((b) => { b.checked = (state.equipmentIds || []).includes(b.dataset.equip); });
+  document.querySelectorAll('input[name="kidAge"]').forEach((b) => { b.checked = b.value === (state.kidAge || 'kid'); });
+  document.querySelectorAll('input[name="storeType"]').forEach((b) => { b.checked = b.value === (state.storeType || 'budget'); });
+  document.querySelectorAll('input[name="costArea"]').forEach((b) => { b.checked = b.value === (state.costArea || 'med'); });
+  const kaRow = document.querySelector('#kidage-row');
+  if (kaRow) kaRow.hidden = state.children === 0;
+  const sdInput = document.querySelector('#start-date');
+  if (sdInput) sdInput.value = state.startDate || todayISO();
   renderOwnedList();
   const radio = document.querySelector(`input[name="mode"][value="${state.mode}"]`);
   if (radio) radio.checked = true;
@@ -218,7 +278,7 @@ function syncInputsFromState() {
 }
 
 function updateServingsHint() {
-  const equiv = equivalentServings(state.adults, state.children);
+  const equiv = equivalentServings(state.adults, state.children, kidFactor());
   const people = state.adults + state.children;
   els.servingsHint.textContent = t('servingsHint', {
     people, word: people === 1 ? t('personWord') : t('peopleWord'), equiv: equiv.toFixed(1),
@@ -250,6 +310,14 @@ function readFormIntoState() {
   state.avoidFish = !!(els.dietFish && els.dietFish.checked);
   state.leftoverLunch = !!(els.leftover && els.leftover.checked);
   state.equipmentIds = [...document.querySelectorAll('[data-equip]:checked')].map((b) => b.dataset.equip);
+  const kidAgeRadio = document.querySelector('input[name="kidAge"]:checked');
+  if (kidAgeRadio) state.kidAge = kidAgeRadio.value;
+  const storeRadio = document.querySelector('input[name="storeType"]:checked');
+  if (storeRadio) state.storeType = storeRadio.value;
+  const areaRadio = document.querySelector('input[name="costArea"]:checked');
+  if (areaRadio) state.costArea = areaRadio.value;
+  const sd = document.querySelector('#start-date');
+  if (sd && sd.value) state.startDate = sd.value;
 }
 
 function clampNum(n, min, max) { return Math.min(max, Math.max(min, n)); }
@@ -270,6 +338,10 @@ function plannerContext(extra = {}) {
     leftoverLunch: !!state.leftoverLunch,
     equipmentIds: state.equipmentIds || [],
     lastWeekIds: state.lastWeekIds || [],
+    childFactor: kidFactor(),
+    tasteIds: state.tasteIds || {},
+    ownedLevels: state.ownedLevels || {},
+    estimateFactor: priceFactor(),
     factors: deriveFactors(state.selectedIds || [], state.slots || []),
     ...extra,
   };
@@ -278,6 +350,7 @@ function plannerContext(extra = {}) {
 function generate(newSeed) {
   readFormIntoState();
   state.seed = newSeed != null ? newSeed : Math.floor(Math.random() * 1e9) + 1;
+  if (!state.startDate) state.startDate = todayISO();
   const prevIds = [...(state.selectedIds || [])];
   const plan = generatePlan(plannerContext({ seed: state.seed }));
   state.lastWeekIds = prevIds.filter((id) => !(state.favoriteIds || []).includes(id));
@@ -303,8 +376,8 @@ function currentPlan() {
   const recipes = state.selectedIds.map((id) => recipeById.get(id)).filter(Boolean);
   const slots = recipes.map((r, i) => slotForRecipe(i, r));
   const factors = deriveFactors(recipes.map((r) => r.id), slots);
-  const equiv = equivalentServings(state.adults, state.children);
-  const pricedMap = pricedIngredients(INGREDIENTS, state.customPrices);
+  const equiv = equivalentServings(state.adults, state.children, kidFactor());
+  const pricedMap = pricedIngredients(INGREDIENTS, state.customPrices, priceFactor());
   const evaluation = evaluatePlan(recipes, pricedMap, equiv, { includePantry: state.includePantry, ownedIds: state.ownedIds || [], factors });
   return { recipes, evaluation, pricedMap, equiv, slots, factors };
 }
@@ -314,6 +387,7 @@ function currentPlan() {
 function spiceLabel(n) { return t(`spice${Math.min(2, n || 0)}`); }
 
 function render() {
+  stopTimer();
   const { recipes, evaluation, pricedMap, equiv, slots } = currentPlan();
   renderSummary(recipes, evaluation, slots);
   renderMeals(recipes, pricedMap, equiv, slots);
@@ -340,8 +414,8 @@ function renderSummary(recipes, evaluation, slots) {
     warning = `<div class="warning danger">${t('warnTooLow', { cheapest: formatMoney(cheapest), extra: formatMoney(Math.max(0, cheapest - state.budget)) })}</div>`;
   } else if (recipes.length < totalMeals) {
     const missing = totalMeals - recipes.length;
-    const equivNow = equivalentServings(state.adults, state.children);
-    const pricedNow = pricedIngredients(INGREDIENTS, state.customPrices);
+    const equivNow = equivalentServings(state.adults, state.children, kidFactor());
+    const pricedNow = pricedIngredients(INGREDIENTS, state.customPrices, priceFactor());
     const delta = minIncrementalPackCost(recipes, pricedNow, equivNow, RECIPES, {
       includePantry: state.includePantry, allowSelected: state.mode === 'cheap', ownedIds: state.ownedIds || [],
     });
@@ -382,8 +456,8 @@ function renderSummary(recipes, evaluation, slots) {
 }
 
 function minConsumedPerDinner() {
-  const equiv = equivalentServings(state.adults, state.children);
-  const pricedMap = pricedIngredients(INGREDIENTS, state.customPrices);
+  const equiv = equivalentServings(state.adults, state.children, kidFactor());
+  const pricedMap = pricedIngredients(INGREDIENTS, state.customPrices, priceFactor());
   let min = Infinity;
   for (const r of RECIPES) {
     let c = 0;
@@ -394,8 +468,8 @@ function minConsumedPerDinner() {
 }
 
 function cheapestSingleShopCost() {
-  const equiv = equivalentServings(state.adults, state.children);
-  const pricedMap = pricedIngredients(INGREDIENTS, state.customPrices);
+  const equiv = equivalentServings(state.adults, state.children, kidFactor());
+  const pricedMap = pricedIngredients(INGREDIENTS, state.customPrices, priceFactor());
   let min = Infinity;
   for (const r of RECIPES) {
     const ev = evaluatePlan([r], pricedMap, equiv, { includePantry: state.includePantry, ownedIds: state.ownedIds || [] });
@@ -407,7 +481,7 @@ function cheapestSingleShopCost() {
 function renderOwnedList() {
   const wrap = document.querySelector('#owned-list');
   if (!wrap) return;
-  const owned = new Set(state.ownedIds || []);
+  const owned = new Set([...(state.ownedIds || []), ...Object.keys(state.ownedLevels || {})]);
   const cats = [
     ...CATEGORY_ORDER.filter((c) => INGREDIENTS.some((i) => i.category === c)),
     ...[...new Set(INGREDIENTS.map((i) => i.category))].filter((c) => !CATEGORY_ORDER.includes(c)),
@@ -416,7 +490,7 @@ function renderOwnedList() {
     <p class="shop-group-title">${escapeHtml(catName(cat))}</p>
     <div class="owned-grid">
       ${INGREDIENTS.filter((i) => i.category === cat).map((ing) =>
-        `<label class="check owned-check"><input type="checkbox" data-owned="${ing.id}" ${owned.has(ing.id) ? 'checked' : ''}> ${escapeHtml(ingName(ing))}</label>`).join('')}
+        `<label class="check owned-check"><input type="checkbox" data-owned="${ing.id}" ${owned.has(ing.id) ? 'checked' : ''}> ${escapeHtml(ingName(ing))} <select class="owned-level" data-owned-level="${ing.id}" ${owned.has(ing.id) ? '' : 'disabled'} aria-label="${escapeHtml(ingName(ing))}"><option value="0.5" ${(state.ownedLevels || {})[ing.id] === 0.5 ? 'selected' : ''}>${t('ownedLittle')}</option><option value="1" ${((state.ownedLevels || {})[ing.id] ?? 1) === 1 ? 'selected' : ''}>${t('ownedStocked')}</option></select></label>`).join('')}
     </div>`).join('');
   const countEl = document.querySelector('#owned-count');
   if (countEl) countEl.textContent = owned.size ? t('ownedTicked', { n: owned.size }) : '';
@@ -445,6 +519,7 @@ function renderMeals(recipes, pricedMap, equiv, slots) {
       <div class="day-nav">
         <span class="day-title">${t('dayOf', { a: currentDay, b: dayCount })}</span>
         <button type="button" class="btn btn-small" data-day-prev ${currentDay <= 1 ? 'disabled' : ''}>${t('prevDay')}</button>
+        <button type="button" class="btn btn-small" data-day-today>${t('todayBtn')}</button>
         ${chips}
         <button type="button" class="btn btn-small" data-day-next ${currentDay >= dayCount ? 'disabled' : ''}>${t('nextDay')}</button>
       </div>`;
@@ -469,14 +544,18 @@ function renderMeals(recipes, pricedMap, equiv, slots) {
     const perServingCost = equiv > 0 ? consumed / equiv : 0;
     const slot = (slots && slots[i]) || 'dinner';
     const slotLabel = t(`slot_${slot}`);
+    const dateStr = dateForDay(dayOf);
     const dayLabel = perDayCount === 3
-      ? slotLabel + (factor < 1 ? t('leftoversSuffix') : '')
-      : t('copyDinner', { n: i + 1 });
+      ? `${dateStr} · ${slotLabel}${factor < 1 ? t('leftoversSuffix') : ''}`
+      : `${dateStr} · ${t('copyDinner', { n: i + 1 })}`;
     const displayName = recipeName(recipe);
     const photoClass = `ph-${String(recipe.protein || '').split(' ')[0]}`;
     const isFav = (state.favoriteIds || []).includes(recipe.id);
     const isCooked = (state.cookedIds || []).includes(recipe.id);
-    const firstStep = recipe.steps[0] || '';
+    const isTaste = (state.tasteIds || {})[recipe.id] || '';
+    const stepsList = stepsFor(recipe);
+    const firstStep = stepsList[0] || '';
+    const firstMins = parseStepMinutes(firstStep);
     return `
     <article class="card meal-card ${isCooked ? 'is-cooked' : ''}" data-recipe-id="${recipe.id}">
       <div class="meal-photo ${photoClass}">
@@ -506,16 +585,19 @@ function renderMeals(recipes, pricedMap, equiv, slots) {
         ${factor < 1 ? `<p class="pantry-line">${t('leftoversNote')}</p>` : ''}
         ${pantryNames.length ? `<p class="pantry-line">${t('plusPantry', { names: escapeHtml(pantryNames.join(', ')) })}</p>` : ''}
         <div class="cook-box no-print" data-cook data-step="0">
-          <p class="cook-progress" data-cook-progress>${t('cookProgress', { a: 1, b: recipe.steps.length })}${t('cookHint')}</p>
+          <p class="cook-progress" data-cook-progress>${t('cookProgress', { a: 1, b: stepsList.length })}${t('cookHint')}</p>
           <p class="cook-text" data-cook-text>${escapeHtml(firstStep)}</p>
           <div class="cook-actions">
+            <button type="button" class="btn btn-small timer-btn" data-timer-btn data-timer-mins="${firstMins || ''}" ${firstMins ? '' : 'hidden'}>${firstMins ? t('timerBtn', { n: firstMins }) : ''}</button>
             <button type="button" class="btn btn-small" data-cook-prev disabled>${t('backBtn')}</button>
-            <button type="button" class="btn btn-small" data-cook-next>${recipe.steps.length <= 1 ? t('cookFinish') : t('cookNext')}</button>
+            <button type="button" class="btn btn-small" data-cook-next>${stepsList.length <= 1 ? t('cookFinish') : t('cookNext')}</button>
           </div>
         </div>
-        <ol class="print-steps">${recipe.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+        <ol class="print-steps">${stepsList.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
         <div class="meal-actions no-print">
           <button type="button" class="btn btn-small ${isCooked ? 'btn-primary' : ''}" data-cooked="${i}" aria-pressed="${isCooked}">${isCooked ? t('cookedDone') : t('cooked')}</button>
+          <button type="button" class="btn btn-small ${isTaste === 'yum' ? 'btn-primary' : ''}" data-taste="yum" data-taste-index="${i}" aria-pressed="${isTaste === 'yum'}">${t('yumBtn')}</button>
+          <button type="button" class="btn btn-small ${isTaste === 'nah' ? 'btn-danger-solid' : 'btn-danger-ghost'}" data-taste="nah" data-taste-index="${i}" aria-pressed="${isTaste === 'nah'}">${t('nahBtn')}</button>
           <button type="button" class="btn btn-small ${isFav ? 'btn-primary' : ''}" data-fav="${i}" aria-pressed="${isFav}">${isFav ? t('favourited') : t('favourite')}</button>
           <button type="button" class="btn btn-small" data-swap="${i}">${t('swapMeal')}</button>
           <button type="button" class="btn btn-small btn-danger-ghost" data-never="${i}">${t('neverAgain')}</button>
@@ -633,8 +715,9 @@ function renderShopping(recipes, evaluation) {
     ${ownedHtml}
     ${pantryHtml}
     <div class="shop-foot">
-      <div class="shop-total">${t('estimatedTotal')}<strong>${formatMoney(evaluation.packCost * 0.97)} – ${formatMoney(evaluation.packCost * 1.08)}</strong><span style="color:var(--muted);font-size:.88rem">${t('budgetWord')} ${formatMoney(state.budget)} · ${t('costPerServingWord')} ${formatMoney(evaluation.costPerServing)}</span></div>
+      <div class="shop-total">${t('estimatedTotal')}<strong>${formatMoney(evaluation.packCost * 0.97)} – ${formatMoney(evaluation.packCost * 1.08)}</strong><span style="color:var(--muted);font-size:.88rem">${t('budgetWord')} ${formatMoney(state.budget)} · ${t('costPerServingWord')} ${formatMoney(evaluation.costPerServing)} · ${t('pricesAsOf', { date: PRICES_AS_OF })}</span></div>
       <div class="shop-actions no-print">
+        <button type="button" class="btn btn-small" id="share-card-btn">${t('shareCardBtn')}</button>
         <button type="button" class="btn btn-small" id="share-plan-btn">${t('shareBtn')}</button>
         <button type="button" class="btn btn-small" id="copy-list-btn">${t('copyListBtn')}</button>
         <button type="button" class="btn btn-small" id="print-btn">${t('printBtn')}</button>
@@ -664,6 +747,8 @@ function onStepper(btn) {
   if (field === 'days') { state.days = clampNum(state.days + delta, 3, 14); els.daysOut.textContent = state.days; updateBudgetHint(); }
   els.adultsOut.textContent = state.adults;
   els.childrenOut.textContent = state.children;
+  const kaRow2 = document.querySelector('#kidage-row');
+  if (kaRow2) kaRow2.hidden = state.children === 0;
   updateServingsHint();
   saveState();
   markStale();
@@ -732,6 +817,15 @@ document.addEventListener('click', (e) => {
   const backBtn = e.target.closest('[data-step-back]');
   if (backBtn) { showStep(Number(backBtn.dataset.stepBack)); return; }
 
+  const todayBtn = e.target.closest('[data-day-today]');
+  if (todayBtn) {
+    const start = parseISODate(state.startDate || todayISO());
+    const today = parseISODate(todayISO());
+    currentDay = Math.round((today - start) / 86400000) + 1;
+    render();
+    return;
+  }
+
   const dayBtn = e.target.closest('[data-day-prev],[data-day-next],[data-day]');
   if (dayBtn) {
     if (dayBtn.hasAttribute('data-day-prev')) currentDay -= 1;
@@ -741,32 +835,100 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const timerBtn = e.target.closest('[data-timer-btn]');
+  if (timerBtn) {
+    const box = timerBtn.closest('[data-cook]');
+    const article = timerBtn.closest('article[data-recipe-id]');
+    const recipe = article ? recipeById.get(article.dataset.recipeId) : null;
+    if (box && recipe) {
+      if (activeTimer && activeTimer.box === box) {
+        stopTimer();
+        updateTimerButton(box, recipe);
+        return;
+      }
+      stopTimer();
+      const mins = Number(timerBtn.dataset.timerMins || parseStepMinutes(stepsFor(recipe)[Number(box.dataset.step || 0)]) || 0);
+      if (!mins) return;
+      try {
+        if (!window.__bbAudio) window.__bbAudio = new (window.AudioContext || window.webkitAudioContext)();
+        window.__bbAudio.resume();
+      } catch { /* audio optional */ }
+      const endsAt = Date.now() + mins * 60000;
+      const tick = () => {
+        const left = Math.max(0, endsAt - Date.now());
+        const mm = Math.floor(left / 60000);
+        const ss = Math.floor((left % 60000) / 1000);
+        timerBtn.textContent = `${mm}:${String(ss).padStart(2, '0')}`;
+        if (left <= 0) {
+          clearInterval(int);
+          activeTimer = null;
+          timerBtn.classList.remove('timer-running');
+          timerBtn.textContent = t('timerDone');
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          try {
+            const ctx = window.__bbAudio;
+            if (ctx) [0, 0.3].forEach((off) => {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.frequency.value = 880;
+              g.gain.value = 0.07;
+              o.connect(g); g.connect(ctx.destination);
+              o.start(ctx.currentTime + off); o.stop(ctx.currentTime + off + 0.18);
+            });
+          } catch { /* audio optional */ }
+        }
+      };
+      const int = setInterval(tick, 250);
+      activeTimer = { box, int };
+      timerBtn.classList.add('timer-running');
+      tick();
+    }
+    return;
+  }
+
+  const tasteBtn = e.target.closest('[data-taste]');
+  if (tasteBtn) {
+    const id = state.selectedIds[Number(tasteBtn.dataset.tasteIndex)];
+    if (id) {
+      const map = { ...(state.tasteIds || {}) };
+      if (map[id] === tasteBtn.dataset.taste) delete map[id];
+      else map[id] = tasteBtn.dataset.taste;
+      state.tasteIds = map;
+      saveState();
+      render();
+    }
+    return;
+  }
+
   const cookBtn = e.target.closest('[data-cook-prev],[data-cook-next]');
   if (cookBtn) {
     const box = cookBtn.closest('[data-cook]');
     const article = cookBtn.closest('article[data-recipe-id]');
     const recipe = article ? recipeById.get(article.dataset.recipeId) : null;
     if (box && recipe) {
+      const stepsList = stepsFor(recipe);
       let idx = Number(box.dataset.step || 0);
       idx += cookBtn.hasAttribute('data-cook-next') ? 1 : -1;
-      idx = Math.min(recipe.steps.length, Math.max(0, idx));
+      idx = Math.min(stepsList.length, Math.max(0, idx));
       box.dataset.step = idx;
+      stopTimer();
       const textEl = box.querySelector('[data-cook-text]');
       const progEl = box.querySelector('[data-cook-progress]');
       const prevB = box.querySelector('[data-cook-prev]');
       const nextB = box.querySelector('[data-cook-next]');
-      if (idx >= recipe.steps.length) {
+      if (idx >= stepsList.length) {
         textEl.textContent = t('cookFinishedMsg');
         progEl.textContent = t('cookDoneBtn');
         nextB.disabled = true;
         nextB.textContent = t('cookDoneBtn');
       } else {
-        textEl.textContent = recipe.steps[idx];
-        progEl.textContent = `${t('cookProgress', { a: idx + 1, b: recipe.steps.length })}${t('cookHint')}`;
+        textEl.textContent = stepsList[idx];
+        progEl.textContent = `${t('cookProgress', { a: idx + 1, b: stepsList.length })}${t('cookHint')}`;
         nextB.disabled = false;
-        nextB.textContent = idx === recipe.steps.length - 1 ? t('cookFinish') : t('cookNext');
+        nextB.textContent = idx === stepsList.length - 1 ? t('cookFinish') : t('cookNext');
       }
       prevB.disabled = idx === 0;
+      updateTimerButton(box, recipe);
     }
     return;
   }
@@ -859,6 +1021,7 @@ document.addEventListener('click', (e) => {
     showStatus(plan.recipes.length ? t('weekShuffled') : t('budgetTooLowStatus'));
     return;
   }
+  if (e.target.id === 'share-card-btn') { downloadShareCard(); return; }
   if (e.target.id === 'share-plan-btn') { sharePlan(); return; }
   if (e.target.id === 'copy-list-btn') { copyList(); return; }
   if (e.target.id === 'print-btn') { window.print(); return; }
@@ -866,13 +1029,41 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('change', (e) => {
-  const ownedBox = e.target.closest('[data-owned]');
-  if (ownedBox) {
+  if (e.target.matches('input[name="kidAge"], input[name="storeType"], input[name="costArea"]')) {
+    readFormIntoState();
+    saveState();
+    markStale();
+    return;
+  }
+  if (e.target.id === 'start-date') {
+    state.startDate = e.target.value || todayISO();
+    saveState();
+    render();
+    return;
+  }
+  const ownedLevelSel = e.target.closest('[data-owned-level]');
+  if (ownedLevelSel) {
+    const id = ownedLevelSel.dataset.ownedLevel;
+    state.ownedLevels = { ...(state.ownedLevels || {}), [id]: parseFloat(ownedLevelSel.value) || 1 };
     const set = new Set(state.ownedIds || []);
-    if (ownedBox.checked) set.add(ownedBox.dataset.owned); else set.delete(ownedBox.dataset.owned);
+    set.add(id);
     state.ownedIds = [...set];
     saveState();
     markStale();
+    return;
+  }
+  const ownedBox = e.target.closest('[data-owned]');
+  if (ownedBox) {
+    const oid = ownedBox.dataset.owned;
+    const set = new Set(state.ownedIds || []);
+    const levels = { ...(state.ownedLevels || {}) };
+    if (ownedBox.checked) { set.add(oid); if (!(oid in levels)) levels[oid] = 1; }
+    else { set.delete(oid); delete levels[oid]; }
+    state.ownedIds = [...set];
+    state.ownedLevels = levels;
+    saveState();
+    markStale();
+    renderOwnedList();
     const countEl = document.querySelector('#owned-count');
     if (countEl) countEl.textContent = set.size ? t('ownedTicked', { n: set.size }) : '';
     return;
@@ -1018,6 +1209,8 @@ function encodeShare() {
     veg: !!state.vegetarian, np: !!state.avoidPeanut, ne: !!state.avoidEgg, nf: !!state.avoidFish,
     left: !!state.leftoverLunch, lang: state.lang === 'es' ? 'es' : 'en',
     equip: state.equipmentIds || [],
+    kid: state.kidAge || 'kid', store: state.storeType || 'budget', area: state.costArea || 'med',
+    taste: state.tasteIds || {}, ownLevels: state.ownedLevels || {}, sd: state.startDate || '',
     prices: state.customPrices || {},
   };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
@@ -1054,6 +1247,14 @@ function applyShare(p) {
     equipmentIds: Array.isArray(p.equip)
       ? p.equip.filter((x) => ['stove', 'oven', 'airfryer', 'microwave', 'slow'].includes(x))
       : ['stove', 'oven', 'microwave'],
+    kidAge: ['toddler', 'kid', 'teen'].includes(p.kid) ? p.kid : 'kid',
+    storeType: p.store === 'regular' ? 'regular' : 'budget',
+    costArea: ['low', 'med', 'high'].includes(p.area) ? p.area : 'med',
+    tasteIds: Object.fromEntries(Object.entries(p.taste || {}).filter(([id, v]) => recipeById.has(id) && (v === 'yum' || v === 'nah'))),
+    ownedLevels: Object.fromEntries(Object.entries(p.ownLevels || {})
+      .filter(([id, v]) => ingredientIds.has(id) && Number(v) > 0)
+      .map(([id, v]) => [id, Math.max(0, Math.min(1, Number(v)))])),
+    startDate: /^\d{4}-\d{2}-\d{2}$/.test(p.sd || '') ? p.sd : '',
     seed: Number(p.seed) || 42,
     selectedIds, slots,
     ownedIds: validIds(p.own, ingredientIds),
@@ -1065,6 +1266,63 @@ function applyShare(p) {
     purchased: [], actualSpend: null, actualBasePackCost: null,
     wizardStep: 3,
   };
+}
+
+function downloadShareCard() {
+  const { recipes, slots, evaluation } = currentPlan();
+  const perDayCount = state.mealsPerDay >= 3 ? 3 : 1;
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = 1350;
+  const x = c.getContext('2d');
+  const grad = x.createLinearGradient(0, 0, 1080, 1350);
+  grad.addColorStop(0, '#f97316'); grad.addColorStop(0.55, '#ec4899'); grad.addColorStop(1, '#8b5cf6');
+  x.fillStyle = grad;
+  x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = 'rgba(255,255,255,0.97)';
+  x.beginPath();
+  if (x.roundRect) x.roundRect(56, 190, 968, 880, 36); else x.rect(56, 190, 968, 880);
+  x.fill();
+  x.textAlign = 'center';
+  x.fillStyle = '#ffffff';
+  x.font = '900 92px system-ui, Arial, sans-serif';
+  x.fillText('Budget Bowl', 540, 112);
+  x.font = '600 40px system-ui, Arial, sans-serif';
+  x.fillStyle = 'rgba(255,255,255,0.92)';
+  x.fillText(t('tagline'), 540, 170);
+  x.fillStyle = '#9d174d';
+  x.font = '800 42px system-ui, Arial, sans-serif';
+  x.fillText(t('copyDocMeta', { budget: formatMoney(state.budget), people: state.adults + state.children, meals: recipes.length }), 540, 262);
+  x.textAlign = 'left';
+  let y = 350;
+  for (let d = 1; d <= state.days; d++) {
+    const dinner = recipes.find((r, i) => slots[i] === 'dinner' && Math.floor(i / perDayCount) + 1 === d);
+    if (!dinner) continue;
+    x.fillStyle = '#9d174d';
+    x.font = '800 38px system-ui, Arial, sans-serif';
+    x.fillText(dateForDay(d), 110, y);
+    x.fillStyle = '#31261f';
+    x.font = '700 44px system-ui, Arial, sans-serif';
+    let name = recipeName(dinner);
+    while (name.length > 8 && x.measureText(name).width > 840) name = name.slice(0, -2).trim();
+    x.fillText(name, 110, y + 52);
+    y += 104;
+    if (y > 980) break;
+  }
+  x.textAlign = 'center';
+  x.fillStyle = '#ffffff';
+  x.font = '900 46px system-ui, Arial, sans-serif';
+  x.fillText(`${t('estimatedTotal')}: ${formatMoney(evaluation.packCost * 0.97)}–${formatMoney(evaluation.packCost * 1.08)}`, 540, 1145);
+  x.font = '700 36px system-ui, Arial, sans-serif';
+  x.fillStyle = 'rgba(255,255,255,0.92)';
+  x.fillText('ogkilla420.github.io/budget-bowl', 540, 1215);
+  c.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'budget-bowl-week.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
 }
 
 async function sharePlan() {

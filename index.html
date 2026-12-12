@@ -81,6 +81,14 @@
             </div>
           </div>
         </div>
+        <div id="kidage-row" class="field" style="margin-top:14px">
+          <span class="field-label" data-i18n="kidAgeLegend">Kids are</span>
+          <div class="mode-grid three-seg" role="radiogroup" aria-label="Kids ages">
+            <label class="mode-card compact-seg"><input type="radio" name="kidAge" value="toddler"><strong data-i18n="ageToddler">Toddlers</strong></label>
+            <label class="mode-card compact-seg"><input type="radio" name="kidAge" value="kid" checked><strong data-i18n="ageKid">Kids</strong></label>
+            <label class="mode-card compact-seg"><input type="radio" name="kidAge" value="teen"><strong data-i18n="ageTeen">Teens</strong></label>
+          </div>
+        </div>
         <p class="hint" id="servings-hint"></p>
 
         <div class="wizard-foot">
@@ -179,10 +187,29 @@
           <p class="hint" data-i18n="equipHint">We’ll only plan recipes your kitchen can make. Most kitchens tick stove, oven and microwave. Air-fryer and slow-cooker friendly recipes get a badge on their card.</p>
         </fieldset>
 
+        <fieldset class="field" style="margin-top:16px">
+          <legend data-i18n="priceLegend">Store prices</legend>
+          <div class="mode-grid two" role="radiogroup" aria-label="Store type">
+            <label class="mode-card compact-seg"><input type="radio" name="storeType" value="budget" checked><strong data-i18n="storeBudget">Budget store</strong></label>
+            <label class="mode-card compact-seg"><input type="radio" name="storeType" value="regular"><strong data-i18n="storeRegular">Regular store</strong></label>
+          </div>
+          <span class="field-label" style="margin-top:12px" data-i18n="areaLegend">Area cost</span>
+          <div class="mode-grid" role="radiogroup" aria-label="Area cost">
+            <label class="mode-card compact-seg"><input type="radio" name="costArea" value="low"><strong data-i18n="areaLow">Low</strong></label>
+            <label class="mode-card compact-seg"><input type="radio" name="costArea" value="med" checked><strong data-i18n="areaMed">Medium</strong></label>
+            <label class="mode-card compact-seg"><input type="radio" name="costArea" value="high"><strong data-i18n="areaHigh">High</strong></label>
+          </div>
+        </fieldset>
+
         <div class="checks" style="margin-top:16px">
           <label class="check"><input type="checkbox" id="buffer-check" checked> <span data-i18n="bufferOpt">Leave a 5% buffer for price differences</span></label>
           <label class="check"><input type="checkbox" id="pantry-check"> <span data-i18n="pantryOpt">Include pantry staples in the shop (oil, salt, spices…)</span></label>
           <label class="check"><input type="checkbox" id="leftover-check"> <span data-i18n="leftoverOpt">Use last night’s dinner for tomorrow’s lunch (saves money)</span></label>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <label for="start-date" data-i18n="startsLabel">Starts</label>
+          <input type="date" id="start-date" class="date-input">
         </div>
 
         <details id="owned-details" class="owned-box">
