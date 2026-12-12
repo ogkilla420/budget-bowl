@@ -498,6 +498,7 @@ function renderMeals(recipes, pricedMap, equiv, slots) {
           <span class="tag">${escapeHtml(carbName(recipe.carb))}</span>
           ${recipe.proteinScore >= 3 ? `<span class="tag badge-protein">${t('badgeProtein')}</span>` : ''}
           ${recipe.vegScore >= 2 ? `<span class="tag badge-veggie">${t('badgeVeggie')}</span>` : ''}
+          ${recipe.spice === 0 && ['Chicken', 'Beef', 'Tuna', 'Fish', 'Egg', 'Cheese', 'Ham', 'Sausage'].includes(recipe.protein) ? `<span class="tag badge-kid">${t('kidFriendly')}</span>` : ''}
           ${(recipe.equipment || []).includes('airfryer') && (state.equipmentIds || []).includes('airfryer') ? `<span class="tag badge-protein">${t('equipAirfryerChip')}</span>` : ''}
           ${(recipe.equipment || []).includes('slow') && (state.equipmentIds || []).includes('slow') ? `<span class="tag badge-protein">${t('equipSlowChip')}</span>` : ''}
         </div>

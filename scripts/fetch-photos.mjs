@@ -19,7 +19,7 @@ const items = (kind === 'ingredients' ? INGREDIENTS : RECIPES)
 const dir = kind === 'ingredients' ? 'images/ingredients' : 'images/recipes';
 await mkdir(dir, { recursive: true });
 
-const BAD = ['map', 'logo', 'poster', 'menu', 'sign', 'diagram', 'schematic', 'chart', 'icon', 'pattern', 'label', 'calorie', 'nutrition', 'stamp', 'coin', 'banknote', 'international house', 'restaurant', 'cafe', 'diner', 'bistro', 'ihop', 'football', 'stadium', 'pizza', 'steak'];
+const BAD = ['map', 'logo', 'poster', 'menu', 'sign', 'diagram', 'schematic', 'chart', 'icon', 'pattern', 'label', 'calorie', 'nutrition', 'stamp', 'coin', 'banknote', 'international house', 'restaurant', 'cafe', 'diner', 'bistro', 'ihop', 'football', 'stadium', 'pizza', 'steak', 'eggslut'];
 const credits = new Map();
 try {
   const existing = await readFile(`${dir}/CREDITS.md`, 'utf8');
@@ -104,6 +104,29 @@ Object.assign(HINTS, {
   'egg-potato-scramble': 'scrambled eggs with potatoes breakfast',
   'tuna-slaw-cakes': 'tuna cakes',
   'egg-cheese-wrap': 'egg cheese sandwich breakfast',
+  // Round-3 overrides after visual audit (previous picks were wrong/ugly)
+  'breakfast-pizza-bagel': 'pizza bagel',
+  'bbq-chicken-wraps': 'grilled chicken wrap tortilla',
+  'beef-cabbage-stirfry': 'beef cabbage stir fry rice',
+  'cheese-omelette-toast': 'cheese omelette plate',
+  'chickpea-salad-wraps': 'chickpea salad wrap tortilla',
+  'egg-cheese-wrap': 'egg cheese tortilla wrap',
+  'oatmeal-apple-cinnamon': 'apple cinnamon oatmeal',
+  'potato-pea-curry': 'potato pea curry rice bowl',
+  'sausage-bean-stew': 'sausage white bean stew pot',
+  'sausage-egg-sandwich': 'sausage egg cheese breakfast sandwich homemade',
+  'sausage-fried-rice': 'sausage fried rice wok',
+  'sausage-potato-breakfast': 'sausage potato scramble breakfast',
+  'sausage-potato-skillet': 'sausage potatoes skillet dinner',
+  'turkey-cabbage-skillet': 'turkey cabbage stir fry cooked',
+  'turkey-shepherd-pie': 'shepherd pie slice plate',
+  'turkey-sloppy-joes': 'sloppy joes sandwich',
+  'tuna-pasta-bake': 'tuna pasta bake casserole',
+  'homemade-pizza': 'pepperoni pizza homemade',
+  'tuna-salad-sandwich': 'tuna salad sandwich homemade',
+  'ham-cheese-rollups': 'ham cheese tortilla pinwheels',
+  'berry-banana-smoothie': 'berry smoothie glass',
+  'tuna-slaw-cakes': 'tuna cakes potato',
 });
 
 Object.assign(HINTS, {

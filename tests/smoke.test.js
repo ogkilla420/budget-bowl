@@ -28,6 +28,7 @@ check('wizard: 4 steps + options sub-screen, progress nav and next/back controls
   assert.ok(html.includes('id="wizard-progress"'));
   for (const topic of ['about', 'privacy', 'credits']) assert.ok(html.includes(`data-open-dialog="${topic}"`), `missing trust dialog link ${topic}`);
   assert.ok(html.includes('id="trust-dialog"'));
+  assert.ok(html.includes('footer-lang'), 'language toggle should be in the footer');
 });
 
 check('all element ids used by app.js exist in index.html', () => {
@@ -47,7 +48,7 @@ check('app wiring: wizard, day nav, cooking stepper, photo fallbacks', () => {
     'applyI18n', '[data-lang]', 'deriveFactors', 'applyTheme', '[data-theme-choice]',
     'openTrust', '[data-open-dialog]', 'navigator.share', 'data-cooked', 'spendByCategory', 'beforeinstallprompt',
     'data-equip', 'equipmentIds', 'equipAirfryerChip', 'takeoutTitle', 'cheapPlacesBtn',
-    'nutritionFlags', 'healthProtein', 'lastWeekIds']) {
+    'nutritionFlags', 'healthProtein', 'lastWeekIds', 'kidFriendly']) {
     assert.ok(appJs.includes(needle), `app.js missing ${needle}`);
   }
 });
@@ -79,8 +80,8 @@ check('PWA basics: manifest parses and service worker is present', () => {
 });
 
 // Recipes/ingredients whose Commons photo could not be found acceptably; UI falls back to a tile.
-const KNOWN_MISSING_RECIPES = new Set(['tuna-slaw-cakes', 'homemade-pizza', 'white-fish-traybake', 'tuna-salad-sandwich', 'ham-cheese-rollups', 'berry-banana-smoothie', 'breakfast-pizza-bagel']);
-const KNOWN_MISSING_INGREDIENTS = new Set(['canned-tomatoes', 'frozen-spinach', 'white-fish']);
+const KNOWN_MISSING_RECIPES = new Set(['tuna-slaw-cakes', 'homemade-pizza', 'white-fish-traybake', 'ham-cheese-rollups', 'breakfast-pizza-bagel', 'bbq-chicken-wraps', 'turkey-shepherd-pie', 'turkey-cabbage-skillet', 'beef-cabbage-stirfry', 'sausage-fried-rice', 'sausage-bean-stew', 'potato-pea-curry', 'tuna-pasta-bake', 'chickpea-salad-wraps', 'oatmeal-apple-cinnamon', 'egg-cheese-wrap', 'sausage-egg-sandwich', 'cheese-omelette-toast', 'sausage-potato-breakfast']);
+const KNOWN_MISSING_INGREDIENTS = new Set(['canned-tomatoes', 'white-fish']);
 
 check('recipe photos: every recipe has a photo or is a known-missing fallback', () => {
   const missing = RECIPES.filter((r) => !existsSync(`images/recipes/${r.id}.jpg`)).map((r) => r.id);
