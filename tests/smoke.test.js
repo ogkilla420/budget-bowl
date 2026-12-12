@@ -80,7 +80,7 @@ check('PWA basics: manifest parses and service worker is present', () => {
 });
 
 // Recipes/ingredients whose Commons photo could not be found acceptably; UI falls back to a tile.
-const KNOWN_MISSING_RECIPES = new Set(['tuna-slaw-cakes', 'homemade-pizza', 'white-fish-traybake', 'ham-cheese-rollups', 'breakfast-pizza-bagel', 'bbq-chicken-wraps', 'turkey-shepherd-pie', 'turkey-cabbage-skillet', 'beef-cabbage-stirfry', 'sausage-fried-rice', 'sausage-bean-stew', 'potato-pea-curry', 'tuna-pasta-bake', 'chickpea-salad-wraps', 'oatmeal-apple-cinnamon', 'egg-cheese-wrap', 'sausage-egg-sandwich', 'cheese-omelette-toast', 'sausage-potato-breakfast']);
+const KNOWN_MISSING_RECIPES = new Set(['tuna-slaw-cakes', 'homemade-pizza', 'white-fish-traybake', 'ham-cheese-rollups', 'breakfast-pizza-bagel', 'bbq-chicken-wraps', 'turkey-shepherd-pie', 'turkey-cabbage-skillet', 'beef-cabbage-stirfry', 'sausage-fried-rice', 'sausage-bean-stew', 'potato-pea-curry', 'tuna-pasta-bake', 'chickpea-salad-wraps', 'oatmeal-apple-cinnamon', 'egg-cheese-wrap', 'sausage-egg-sandwich', 'cheese-omelette-toast', 'sausage-potato-breakfast', 'chickpea-salad-wraps']);
 const KNOWN_MISSING_INGREDIENTS = new Set(['canned-tomatoes', 'white-fish']);
 
 check('recipe photos: every recipe has a photo or is a known-missing fallback', () => {

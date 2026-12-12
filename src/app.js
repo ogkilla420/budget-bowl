@@ -480,7 +480,7 @@ function renderMeals(recipes, pricedMap, equiv, slots) {
     return `
     <article class="card meal-card ${isCooked ? 'is-cooked' : ''}" data-recipe-id="${recipe.id}">
       <div class="meal-photo ${photoClass}">
-        <span class="meal-photo-initial" aria-hidden="true">${escapeHtml((displayName || '?').trim().charAt(0).toUpperCase())}</span>
+        <span class="meal-photo-fallback" aria-hidden="true"><span class="fp-initial">${escapeHtml((displayName || '?').trim().charAt(0).toUpperCase())}</span><span class="fp-name">${escapeHtml(displayName)}</span></span>
         <img src="images/recipes/${recipe.id}.jpg" alt="${escapeHtml(t('photoAlt', { name: displayName }))}" loading="lazy" onerror="this.remove()">
       </div>
       <div class="meal-body">
